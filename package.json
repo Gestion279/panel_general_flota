@@ -1,0 +1,12 @@
+{
+  "name": "panel-general-flota",
+  "private": true,
+  "type": "module",
+  "description": "Panel General de gestión de flota: portada y aplicaciones en un solo sitio",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

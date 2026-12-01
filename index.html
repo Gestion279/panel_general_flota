@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel General — Gestión de flota</title>
+<meta name="description" content="Acceso a las aplicaciones de gestión de la flota de vehículos.">
+<meta name="theme-color" content="#163E8C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Panel General">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="./icons/emblema.svg">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Semi+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rojo: #D41F2C;
+    --azul: #163E8C;
+    --azul-hondo: #0E2A63;
+    --tinta: #14213D;
+    --tinta-suave: #5A6782;
+    --fondo: #FFFFFF;
+    --anillo: #163E8C;
+    --nodo: #FFFFFF;
+    --placa: #FFFFFF;
+    --sombra-nodo: 0 2px 0 rgba(14, 42, 99, 0.10);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --tinta: #E8EDF7;
+      --tinta-suave: #A9B6D0;
+      --fondo: #0B1630;
+      --anillo: #6F8FCF;
+      --sombra-nodo: 0 0 0 4px rgba(255, 255, 255, 0.06);
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--fondo);
+    color: var(--tinta);
+    font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + 24px)
+      calc(env(safe-area-inset-right, 0px) + 16px)
+      calc(env(safe-area-inset-bottom, 0px) + 24px)
+      calc(env(safe-area-inset-left, 0px) + 16px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  main {
+    width: 100%;
+    max-width: 1040px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* ---------- Escenario con el arco (pantallas anchas) ---------- */
+  .escenario {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1040 / 620;
+  }
+  .escenario svg.anillo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .anillo path {
+    fill: none;
+    stroke: var(--anillo);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .emblema {
+    position: absolute;
+    left: 50%;
+    top: 59.7%;
+    width: 36.5%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+  }
+  .emblema::before {
+    content: "";
+    position: absolute;
+    width: 82%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--placa);
+    z-index: 0;
+  }
+  .emblema img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .app {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 10%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    outline: none;
+  }
+  .app .nodo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--nodo);
+    border: 3px solid var(--azul);
+    box-shadow: var(--sombra-nodo);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+  }
+  .app .nodo img {
+    width: 74%;
+    height: 74%;
+    object-fit: contain;
+    display: block;
+  }
+  .app .texto {
+    position: absolute;
+    width: min(190px, 16vw);
+    pointer-events: none;
+  }
+  .app .nombre {
+    display: block;
+    font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+    font-weight: 800;
+    font-size: clamp(15px, 1.75vw, 19px);
+    line-height: 1.1;
+    color: var(--tinta);
+    transition: color 0.18s ease;
+  }
+  .app .detalle {
+    display: block;
+    margin-top: 3px;
+    font-size: clamp(12.5px, 1.3vw, 14px);
+    line-height: 1.3;
+    color: var(--tinta-suave);
+  }
+  /* El texto se ubica hacia afuera del arco según el lado del nodo */
+  .app[data-lado="izq"] .texto { right: calc(100% + 14px); top: 50%; transform: translateY(-50%); text-align: right; }
+  .app[data-lado="der"] .texto { left: calc(100% + 14px); top: 50%; transform: translateY(-50%); text-align: left; }
+  .app[data-lado="arriba-izq"] .texto { right: calc(100% + 12px); top: 4%; text-align: right; }
+  .app[data-lado="arriba-der"] .texto { left: calc(100% + 12px); top: 4%; text-align: left; }
+
+  .app:hover .nodo { transform: scale(1.07); border-color: var(--rojo); }
+  .app:hover .nombre, .app:focus-visible .nombre { color: var(--rojo); }
+  .app:focus-visible .nodo { border-color: var(--rojo); box-shadow: 0 0 0 4px var(--fondo), 0 0 0 7px var(--rojo); }
+  .app:active .nodo { transform: scale(0.97); }
+
+  /* ---------- Banda "Panel General" ---------- */
+  .banda {
+    position: relative;
+    margin-top: clamp(4px, 1.2vw, 14px);
+    width: min(78%, 760px);
+    display: flex;
+    align-items: stretch;
+    height: clamp(56px, 8vw, 84px);
+  }
+  .banda .rayas {
+    position: relative;
+    width: 18%;
+    margin-right: -3%;
+    flex-shrink: 0;
+  }
+  .banda .rayas i {
+    position: absolute;
+    bottom: 0;
+    height: 46%;
+    width: 22%;
+    transform: skewX(-38deg);
+  }
+  .banda .rayas i:nth-child(1) { left: 6%;  background: var(--rojo); }
+  .banda .rayas i:nth-child(2) { left: 34%; background: var(--azul); }
+  .banda .rayas i:nth-child(3) { left: 62%; background: var(--rojo); }
+  .banda h1 {
+    flex: 1;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--azul);
+    color: #FFFFFF;
+    font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+    font-weight: 800;
+    font-size: clamp(30px, 5.6vw, 58px);
+    letter-spacing: 0.01em;
+    line-height: 1;
+    clip-path: polygon(4.5% 0, 100% 0, 100% 62%, 95.5% 100%, 0 100%);
+    border-bottom: 4px solid var(--rojo);
+    padding-bottom: 2px;
+  }
+
+  /* ---------- Pie ---------- */
+  footer {
+    margin-top: clamp(20px, 3vw, 32px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .instalar {
+    font: 500 15px/1 'Barlow', system-ui, sans-serif;
+    color: var(--azul);
+    background: transparent;
+    border: 2px solid var(--azul);
+    border-radius: 999px;
+    padding: 11px 20px;
+    cursor: pointer;
+  }
+  @media (prefers-color-scheme: dark) {
+    .instalar { color: #DCE5F7; border-color: #6F8FCF; }
+  }
+  .instalar:hover { border-color: var(--rojo); color: var(--rojo); }
+  .instalar:focus-visible { outline: 3px solid var(--rojo); outline-offset: 3px; }
+  .aviso-ios {
+    max-width: 34ch;
+    text-align: center;
+    font-size: 14px;
+    color: var(--tinta-suave);
+    margin: 0;
+  }
+
+  /* ---------- Entrada: el arco se dibuja y las apps aparecen en orden ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .anillo path {
+      stroke-dasharray: var(--largo);
+      stroke-dashoffset: var(--largo);
+      animation: trazo 0.9s ease-out 0.1s forwards;
+    }
+    .js .escenario .app {
+      opacity: 0;
+      animation: aparece 0.35s ease-out forwards;
+      animation-delay: calc(0.2s + var(--i) * 0.11s);
+    }
+    @keyframes trazo { to { stroke-dashoffset: 0; } }
+    @keyframes aparece {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+      to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+  }
+
+  /* ---------- Celular y pantallas angostas: grilla ---------- */
+  .grilla { display: none; }
+  @media (max-width: 900px) {
+    body { padding-top: calc(env(safe-area-inset-top, 0px) + 20px); }
+    main { justify-content: flex-start; }
+    .escenario { aspect-ratio: auto; height: auto; display: flex; justify-content: center; }
+    .escenario svg.anillo, .escenario .app { display: none; }
+    .emblema {
+      position: relative;
+      left: auto; top: auto;
+      transform: none;
+      width: min(68vw, 300px);
+    }
+    .banda { width: 100%; max-width: 420px; margin-top: 10px; height: 60px; }
+    .banda .rayas { width: 16%; }
+    .banda h1 { font-size: clamp(28px, 9vw, 40px); }
+
+    .grilla {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 420px;
+      margin: 24px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .grilla li { display: flex; }
+    .grilla a {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 8px 12px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(22, 62, 140, 0.18);
+      text-align: center;
+      min-height: 140px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .grilla a { border-color: rgba(111, 143, 207, 0.35); }
+    }
+    .grilla .nodo {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid var(--azul);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .grilla .nodo img { width: 74%; height: 74%; object-fit: contain; }
+    .grilla .nombre {
+      font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      line-height: 1.15;
+    }
+    .grilla .detalle { font-size: 13px; line-height: 1.3; color: var(--tinta-suave); }
+    .grilla a:active { border-color: var(--rojo); }
+    .grilla a:focus-visible { outline: 3px solid var(--rojo); outline-offset: 2px; }
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div class="escenario" id="escenario">
+      <svg class="anillo" viewBox="0 0 1040 620" aria-hidden="true"><path id="arco" /></svg>
+      <div class="emblema">
+        <img src="./icons/emblema.svg" alt="" width="2044" height="1243">
+      </div>
+      <!-- Las apps se dibujan desde la lista APPS (más abajo) -->
+    </div>
+
+    <div class="banda">
+      <div class="rayas" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h1>Panel General</h1>
+    </div>
+
+    <ul class="grilla" id="grilla" aria-label="Aplicaciones"></ul>
+
+    <footer>
+      <button type="button" class="instalar" id="instalar" hidden>Instalar en este dispositivo</button>
+      <p class="aviso-ios" id="aviso-ios" hidden>Para instalarlo en iPhone o iPad: tocá Compartir y después “Agregar a inicio”.</p>
+    </footer>
+  </main>
+
+<script>
+  /* ---------------------------------------------------------------
+     APLICACIONES DEL PANEL
+     Cada app vive en su carpeta (apps/<carpeta>) y se publica en
+     /<carpeta>/. El ícono es el de la propia app, copiado en
+     icons/apps/<carpeta>.png.
+     El orden es el del arco: empieza abajo a la izquierda, sube y
+     termina abajo a la derecha.
+     Para sumar una app: agregar la carpeta en apps/, su ícono en
+     icons/apps/ y una línea acá. El arco se reparte solo.
+  --------------------------------------------------------------- */
+  const APPS = [
+    { carpeta: "auditoria-km",   nombre: "Auditoría de km",    detalle: "Km de Gestión, GPS y odómetro YPF comparados" },
+    { carpeta: "polizas",        nombre: "Pólizas de flota",   detalle: "Prorrateo de la póliza por centro de costo" },
+    { carpeta: "viajes-paradas", nombre: "Viajes y paradas",   detalle: "Recorridos y paradas del GPS" },
+    { carpeta: "gps-consumos",   nombre: "GPS y litros YPF",   detalle: "Resumen GPS y consumos de combustible" },
+    { carpeta: "neumaticos",     nombre: "Neumáticos",         detalle: "Historial de cambios por patente" },
+    { carpeta: "indicadores-gv", nombre: "Indicadores GV",     detalle: "Indicadores mensuales de gestión vehicular" },
+  ];
+
+  document.documentElement.classList.add("js");
+
+  /* Geometría del arco, en las unidades del viewBox (1040 × 620) */
+  const W = 1040, H = 620;
+  const CX = 520, CY = 370, R = 272;
+  const DESDE = 212, HASTA = -32;           // grados: 0 = derecha, sentido antihorario
+
+  const escenario = document.getElementById("escenario");
+  const grilla = document.getElementById("grilla");
+  const rad = (g) => (g * Math.PI) / 180;
+  const punto = (g) => ({ x: CX + R * Math.cos(rad(g)), y: CY - R * Math.sin(rad(g)) });
+
+  /* Arco de fondo, un poco más largo que el primer y el último nodo */
+  const ini = punto(DESDE + 11), fin = punto(HASTA - 11);
+  const arco = document.getElementById("arco");
+  arco.setAttribute("d", `M ${ini.x} ${ini.y} A ${R} ${R} 0 1 1 ${fin.x} ${fin.y}`);
+  arco.style.setProperty("--largo", Math.ceil(arco.getTotalLength()));
+
+  const paso = APPS.length > 1 ? (DESDE - HASTA) / (APPS.length - 1) : 0;
+  const ladoDe = (g) => {
+    const x = Math.cos(rad(g));
+    if (Math.sin(rad(g)) > 0.75) return x < 0 ? "arriba-izq" : "arriba-der";
+    return x < 0 ? "izq" : "der";
+  };
+  const icono = (a) => `./icons/apps/${a.carpeta}.png`;
+  const destino = (a) => `./${a.carpeta}/`;
+
+  APPS.forEach((a, i) => {
+    const g = DESDE - paso * i;
+    const p = punto(g);
+
+    const nodo = document.createElement("a");
+    nodo.className = "app";
+    nodo.href = destino(a);
+    nodo.dataset.lado = ladoDe(g);
+    nodo.style.setProperty("--x", `${(p.x / W) * 100}%`);
+    nodo.style.setProperty("--y", `${(p.y / H) * 100}%`);
+    nodo.style.setProperty("--i", i);
+    nodo.innerHTML =
+      `<span class="nodo"><img src="${icono(a)}" alt="" width="256" height="256"></span>` +
+      `<span class="texto"><span class="nombre"></span><span class="detalle"></span></span>`;
+    nodo.querySelector(".nombre").textContent = a.nombre;
+    nodo.querySelector(".detalle").textContent = a.detalle;
+    escenario.appendChild(nodo);
+
+    const li = document.createElement("li");
+    li.innerHTML =
+      `<a href="${destino(a)}"><span class="nodo"><img src="${icono(a)}" alt="" width="256" height="256"></span>` +
+      `<span class="nombre"></span><span class="detalle"></span></a>`;
+    li.querySelector(".nombre").textContent = a.nombre;
+    li.querySelector(".detalle").textContent = a.detalle;
+    grilla.appendChild(li);
+  });
+
+  /* Instalación como app (PC y Android) */
+  const btn = document.getElementById("instalar");
+  let pedido = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    pedido = e;
+    btn.hidden = false;
+  });
+  btn.addEventListener("click", async () => {
+    if (!pedido) return;
+    pedido.prompt();
+    await pedido.userChoice;
+    pedido = null;
+    btn.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { btn.hidden = true; });
+
+  /* iPhone / iPad: Safari no ofrece el aviso automático */
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const instalada = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (esIOS && !instalada) document.getElementById("aviso-ios").hidden = false;
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
