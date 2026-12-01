@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Historial de neumáticos</title>
+  <meta name="description" content="Vehículos con cambios de neumáticos registrados.">
+  <meta name="theme-color" content="#0E1719" media="(prefers-color-scheme: dark) and (hover: hover) and (pointer: fine)">
+  <meta name="theme-color" content="#EEF3F2">
+
+  <!-- App instalable (PWA) -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/favicon.ico" sizes="any">
+  <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Neumáticos">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Íconos (se reutilizan con <use href="#i-...">) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 4v16m0 0-3.5-3.5M8 20l3.5-3.5M16 20V4m0 0-3.5 3.5M16 4l3.5 3.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></symbol>
+  </svg>
+
+  <div class="wrap">
+  <!-- ============ ENCABEZADO ============ -->
+  <header class="top">
+    <div>
+      <h1 class="brand"><img src="./icons/icon-192.png" alt="" width="40" height="40">Historial de neumáticos</h1>
+      <p class="sub">Vehículos con cambios de neumáticos registrados.</p>
+    </div>
+    <div class="hright">
+      <button id="btn-instalar" class="btn" type="button" hidden>
+        <svg class="ico"><use href="#i-install"/></svg><span class="t-long">Instalar</span>
+      </button>
+      <button id="btn-exportar" class="btn" type="button" title="Descarga la lista visible (o los vehículos tildados) para abrir en Excel">
+        <svg class="ico"><use href="#i-sheet"/></svg><span class="t-long">Exportar a Excel</span>
+      </button>
+      <button id="btn-registros" class="btn primary" type="button"
+              title="Cargar uno o varios PDF de reporte de cambio (también podés arrastrarlos a la página)">
+        <svg class="ico"><use href="#i-upload"/></svg><span>Cargar PDF</span>
+      </button>
+    </div>
+    <input type="file" id="file-input" accept="application/pdf,.pdf" multiple hidden>
+    <!-- La revisión antes de guardar queda siempre activa -->
+    <input type="checkbox" id="chk-revisar" checked hidden>
+  </header>
+
+  <main>
+    <!-- ============ VEHÍCULOS ============ -->
+    <section id="vista-lista" aria-label="Vehículos">
+      <p id="aviso-poliza" class="aviso-banda" role="status" hidden></p>
+      <div class="kpis" aria-label="Resumen">
+        <button type="button" class="kpi" data-estado="">
+          <span class="kpi-lbl">Vehículos</span><strong class="kpi-val" id="k-total">…</strong>
+          <span class="kpi-sub" id="k-total-sub">Con cambios registrados</span>
+        </button>
+        <button type="button" class="kpi warn" data-estado="revisar">
+          <span class="kpi-lbl">Para revisar</span><strong class="kpi-val" id="k-revisar">…</strong>
+          <span class="kpi-sub">Km menor al anterior, duplicados, fechas</span>
+        </button>
+        <button type="button" class="kpi bad" data-estado="vencido">
+          <span class="kpi-lbl">Sin cambio hace más de 12 meses</span><strong class="kpi-val" id="k-vencido">…</strong>
+          <span class="kpi-sub">Tocá para ver cuáles</span>
+        </button>
+        <div class="kpi">
+          <span class="kpi-lbl">Km promedio entre cambios</span><strong class="kpi-val" id="k-prom">…</strong>
+          <span class="kpi-sub">Toda la flota</span>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-lista">
+        <div class="toolbar">
+          <label class="fq">
+            <span class="sr-only">Buscar</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="buscar" class="txt" placeholder="Buscar patente, vehículo o zona" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="fsel"><span class="sr-only">Estado</span>
+            <select id="f-estado" class="txt">
+              <option value="">Todos los vehículos</option>
+              <option value="revisar">Para revisar</option>
+              <option value="vencido">Más de 12 meses sin cambio</option>
+              <option value="alerta">Entre 6 y 12 meses sin cambio</option>
+            </select>
+          </label>
+          <label class="fsel"><span class="sr-only">Zona</span>
+            <select id="f-zona" class="txt"><option value="">Todas las zonas</option></select>
+          </label>
+          <button id="filtros-limpiar" class="linkbtn" type="button" hidden>Limpiar filtros</button>
+          <span class="count" id="lista-n"></span>
+        </div>
+        <div class="bulk" id="bulk" hidden>
+          <b id="bulk-n"></b>
+          <button class="btn" type="button" data-accion="exportar">Exportar seleccionados</button>
+          <button class="linkbtn" type="button" data-accion="deseleccionar">Quitar selección</button>
+        </div>
+        <div class="tablewrap">
+          <table class="vtable" id="tabla-veh">
+            <caption class="sr-only">Vehículos con cambios de neumáticos</caption>
+            <thead>
+              <tr>
+                <th class="chk"><input type="checkbox" id="sel-todos" aria-label="Seleccionar todos los visibles"></th>
+                <th data-sort="patente" tabindex="0" aria-sort="ascending">Patente</th>
+                <th data-sort="marca" tabindex="0">Vehículo</th>
+                <th data-sort="zona" tabindex="0">Zona</th>
+                <th data-sort="ultimo" tabindex="0">Último cambio</th>
+                <th data-sort="km" tabindex="0" class="num">Km en el último cambio</th>
+                <th>Neumático</th>
+                <th data-sort="cambios" tabindex="0" class="num">Cambios</th>
+                <th>Estado</th>
+                <th><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="tb"></tbody>
+            <tfoot id="tf"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FICHA DEL VEHÍCULO ============ -->
+    <section id="vista-ficha" aria-labelledby="hist-titulo" hidden>
+      <button id="btn-volver" class="linkbtn volver" type="button">
+        <svg class="ico"><use href="#i-back"/></svg>Volver a vehículos
+      </button>
+
+      <div class="panel ficha-head">
+        <h2 id="hist-titulo" tabindex="-1"><span class="sr-only">Historial de </span><span id="hist-plate" class="plate big"><span></span></span></h2>
+        <div class="ficha-id">
+          <div id="hist-marca" class="ficha-marca"></div>
+          <dl id="hist-datos" class="ficha-datos"></dl>
+        </div>
+        <div class="ficha-acc">
+          <button id="btn-ultimo-pdf" class="btn" type="button"><svg class="ico"><use href="#i-file"/></svg>PDF del último cambio</button>
+        </div>
+      </div>
+
+      <div class="kpis" id="hist-kpis" aria-label="Resumen del vehículo"></div>
+
+      <div class="panel grafico" id="hist-grafico-panel">
+        <div class="toolbar">
+          <h2>Kilometraje en cada cambio</h2>
+          <span class="leyenda"><i class="pt-rev"></i>Registro para revisar</span>
+        </div>
+        <div class="grafico-wrap" id="hist-grafico"></div>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <h2>Cambios</h2>
+          <button id="btn-orden" class="btn" type="button"></button>
+        </div>
+        <!-- PC y tablet: tabla -->
+        <div class="tablewrap vista-tabla">
+          <table class="vtable htable">
+            <caption class="sr-only">Cambios de neumáticos del vehículo</caption>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th class="num">Km</th>
+                <th class="num">Desde el anterior</th>
+                <th>Neumático</th>
+                <th>Servicios</th>
+                <th>Chofer · Zona del reporte</th>
+                <th class="obs">Observaciones</th>
+                <th>Revisión</th>
+                <th><span class="sr-only">Documento</span></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <!-- Celular: fichas -->
+        <ol id="fichas" class="fichas vista-fichas"></ol>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <!-- ============ MODAL: revisión de datos ============ -->
+  <dialog id="dlg-revisar" class="dlg">
+    <form id="form-revisar" method="dialog">
+      <div class="dlg-head">
+        <h2>Revisar datos</h2>
+        <span id="rev-progreso" class="muted"></span>
+      </div>
+      <p id="rev-archivo" class="muted rev-archivo"></p>
+      <p id="rev-aviso" class="aviso" hidden></p>
+
+      <div class="grid">
+        <label>Patente <input name="dominio" required maxlength="10" autocapitalize="characters"></label>
+        <label>Fecha del cambio <input name="fecha_cambio" type="date" required></label>
+        <label>Kilometraje <input name="kilometraje" type="number" min="0" inputmode="numeric"></label>
+        <label>Marca del neumático <input name="marca_neumatico"></label>
+        <label>Medida <input name="medida" placeholder="175/65/R14"></label>
+        <label>Cantidad <input name="cantidad" type="number" min="0" inputmode="numeric"></label>
+        <label>Alineación <select name="alineacion"></select></label>
+        <label>Balanceo <select name="balanceo"></select></label>
+        <label>Rotación <select name="rotacion"></select></label>
+        <label>Válvulas <select name="valvulas"></select></label>
+        <label>Marca del vehículo <input name="marca_vehiculo" maxlength="100"></label>
+        <label>Modelo del vehículo <input name="modelo_vehiculo" maxlength="150"></label>
+        <label>Año del vehículo <input name="anio_vehiculo" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="aaaa"></label>
+        <label>Chofer <input name="chofer"></label>
+        <label>Zona <input name="zona"></label>
+        <label class="full">Asignación <input name="asignacion"></label>
+        <label class="full">Observaciones <textarea name="observaciones" rows="3"></textarea></label>
+      </div>
+
+      <div class="dlg-foot">
+        <button type="button" id="rev-omitir" class="btn ghost">Omitir este archivo</button>
+        <button type="submit" class="btn primary" id="rev-guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Aviso al arrastrar PDF sobre la página -->
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div><svg class="ico"><use href="#i-upload"/></svg>Soltá los PDF para cargarlos</div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>
