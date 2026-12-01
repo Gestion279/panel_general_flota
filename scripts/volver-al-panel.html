@@ -1,0 +1,19 @@
+<!-- Panel General: botón para volver a la portada. Se agrega solo al publicar
+     (scripts/build.mjs) y aparece únicamente cuando la app está abierta como
+     aplicación instalada, donde no hay barra ni botón "atrás" del navegador. -->
+<a id="pg-volver" href="/" aria-label="Volver al Panel General" title="Volver al Panel General" hidden><img src="/icons/emblema.svg" alt="" width="34" height="21"></a>
+<style>
+  #pg-volver { position: fixed; z-index: 2147483000; left: calc(env(safe-area-inset-left, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: 50px; height: 50px; border-radius: 50%; background: #FFFFFF; border: 2.5px solid #163E8C; box-shadow: 0 2px 8px rgba(14, 42, 99, 0.28); display: grid; place-items: center; padding: 0; text-decoration: none; }
+  #pg-volver[hidden] { display: none; }
+  #pg-volver img { width: 34px; height: auto; display: block; }
+  #pg-volver:hover { border-color: #D41F2C; }
+  #pg-volver:focus-visible { outline: 3px solid #D41F2C; outline-offset: 3px; }
+  @media print { #pg-volver { display: none; } }
+</style>
+<script>
+  (function () {
+    var a = document.getElementById("pg-volver");
+    if (!a) return;
+    if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) a.hidden = false;
+  })();
+</script>
