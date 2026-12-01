@@ -17,6 +17,10 @@ async function loadPdfjs() {
 /* ================= Supabase ================= */
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Ingreso sin correo: si VITE_USUARIO_FIJO tiene un correo de seg_usuarios, la app entra
+// directo con ese usuario y no muestra la pantalla de ingreso ni el botón Salir.
+// Para volver a pedir el correo, borrar la variable en Vercel y volver a publicar.
+const USUARIO_FIJO = (import.meta.env.VITE_USUARIO_FIJO || "").trim().toLowerCase();
 // El correo del usuario viaja en el encabezado x-usuario; la base solo
 // muestra datos y acepta cambios si ese correo está en seg_usuarios.
 let sb = null;
@@ -1243,6 +1247,11 @@ function screen(name) {
   $("loading").hidden = name !== "loading"; $("login").hidden = name !== "login"; $("app").hidden = name !== "app";
 }
 function salir(msg) {
+  if (USUARIO_FIJO) {
+    S.user = null; conectar(null); screen("loading");
+    $("loading").textContent = msg || `El usuario ${USUARIO_FIJO} no está habilitado en la lista de usuarios.`;
+    return;
+  }
   S.user = null;
   localStorage.removeItem(LS_USER);
   conectar(null);
@@ -1301,6 +1310,16 @@ $("logout").addEventListener("click", () => salir());
 
 /* ================= Inicio ================= */
 async function start() {
+  if (USUARIO_FIJO) {
+    $("uemail").parentElement.style.display = "none";
+    screen("loading");
+    try {
+      const u = await validar(USUARIO_FIJO);
+      if (u) await entrar(u);
+      else salir(`El correo configurado en VITE_USUARIO_FIJO (${USUARIO_FIJO}) no está habilitado: agregalo a la lista de usuarios con rol Administrador.`);
+    } catch (e) { $("loading").textContent = "No se pudo conectar con la base de datos: " + errMsg(e); }
+    return;
+  }
   let guardado = null;
   try { guardado = JSON.parse(localStorage.getItem(LS_USER) || "null"); } catch (e) { }
   if (!guardado?.email) return salir();
