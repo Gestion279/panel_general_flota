@@ -1,245 +1,468 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pólizas flota vehicular</title>
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1E4952">
+<title>Panel General — Gestión de flota</title>
+<meta name="description" content="Acceso a las aplicaciones de gestión de la flota de vehículos.">
+<meta name="theme-color" content="#163E8C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Panel General">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="./icons/emblema.svg">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Semi+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rojo: #D41F2C;
+    --azul: #163E8C;
+    --azul-hondo: #0E2A63;
+    --tinta: #14213D;
+    --tinta-suave: #5A6782;
+    --fondo: #FFFFFF;
+    --anillo: #163E8C;
+    --nodo: #FFFFFF;
+    --placa: #FFFFFF;
+    --sombra-nodo: 0 2px 0 rgba(14, 42, 99, 0.10);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --tinta: #E8EDF7;
+      --tinta-suave: #A9B6D0;
+      --fondo: #0B1630;
+      --anillo: #6F8FCF;
+      --sombra-nodo: 0 0 0 4px rgba(255, 255, 255, 0.06);
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--fondo);
+    color: var(--tinta);
+    font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + 24px)
+      calc(env(safe-area-inset-right, 0px) + 16px)
+      calc(env(safe-area-inset-bottom, 0px) + 24px)
+      calc(env(safe-area-inset-left, 0px) + 16px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  main {
+    width: 100%;
+    max-width: 1040px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* ---------- Escenario con el arco (pantallas anchas) ---------- */
+  .escenario {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1040 / 620;
+  }
+  .escenario svg.anillo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .anillo path {
+    fill: none;
+    stroke: var(--anillo);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .emblema {
+    position: absolute;
+    left: 50%;
+    top: 59.7%;
+    width: 36.5%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+  }
+  .emblema::before {
+    content: "";
+    position: absolute;
+    width: 82%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--placa);
+    z-index: 0;
+  }
+  .emblema img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .app {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 10%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    outline: none;
+  }
+  .app .nodo {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--nodo);
+    border: 3px solid var(--azul);
+    box-shadow: var(--sombra-nodo);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+  }
+  .app .nodo img {
+    width: 74%;
+    height: 74%;
+    object-fit: contain;
+    display: block;
+  }
+  .app .texto {
+    position: absolute;
+    width: min(190px, 16vw);
+    pointer-events: none;
+  }
+  .app .nombre {
+    display: block;
+    font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+    font-weight: 800;
+    font-size: clamp(15px, 1.75vw, 19px);
+    line-height: 1.1;
+    color: var(--tinta);
+    transition: color 0.18s ease;
+  }
+  .app .detalle {
+    display: block;
+    margin-top: 3px;
+    font-size: clamp(12.5px, 1.3vw, 14px);
+    line-height: 1.3;
+    color: var(--tinta-suave);
+  }
+  /* El texto se ubica hacia afuera del arco según el lado del nodo */
+  .app[data-lado="izq"] .texto { right: calc(100% + 14px); top: 50%; transform: translateY(-50%); text-align: right; }
+  .app[data-lado="der"] .texto { left: calc(100% + 14px); top: 50%; transform: translateY(-50%); text-align: left; }
+  .app[data-lado="arriba-izq"] .texto { right: calc(100% + 12px); top: 4%; text-align: right; }
+  .app[data-lado="arriba-der"] .texto { left: calc(100% + 12px); top: 4%; text-align: left; }
+
+  .app:hover .nodo { transform: scale(1.07); border-color: var(--rojo); }
+  .app:hover .nombre, .app:focus-visible .nombre { color: var(--rojo); }
+  .app:focus-visible .nodo { border-color: var(--rojo); box-shadow: 0 0 0 4px var(--fondo), 0 0 0 7px var(--rojo); }
+  .app:active .nodo { transform: scale(0.97); }
+
+  /* ---------- Banda "Panel General" ---------- */
+  .banda {
+    position: relative;
+    margin-top: clamp(4px, 1.2vw, 14px);
+    width: min(78%, 760px);
+    display: flex;
+    align-items: stretch;
+    height: clamp(56px, 8vw, 84px);
+  }
+  .banda .rayas {
+    position: relative;
+    width: 18%;
+    margin-right: -3%;
+    flex-shrink: 0;
+  }
+  .banda .rayas i {
+    position: absolute;
+    bottom: 0;
+    height: 46%;
+    width: 22%;
+    transform: skewX(-38deg);
+  }
+  .banda .rayas i:nth-child(1) { left: 6%;  background: var(--rojo); }
+  .banda .rayas i:nth-child(2) { left: 34%; background: var(--azul); }
+  .banda .rayas i:nth-child(3) { left: 62%; background: var(--rojo); }
+  .banda h1 {
+    flex: 1;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--azul);
+    color: #FFFFFF;
+    font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+    font-weight: 800;
+    font-size: clamp(30px, 5.6vw, 58px);
+    letter-spacing: 0.01em;
+    line-height: 1;
+    clip-path: polygon(4.5% 0, 100% 0, 100% 62%, 95.5% 100%, 0 100%);
+    border-bottom: 4px solid var(--rojo);
+    padding-bottom: 2px;
+  }
+
+  /* ---------- Pie ---------- */
+  footer {
+    margin-top: clamp(20px, 3vw, 32px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .instalar {
+    font: 500 15px/1 'Barlow', system-ui, sans-serif;
+    color: var(--azul);
+    background: transparent;
+    border: 2px solid var(--azul);
+    border-radius: 999px;
+    padding: 11px 20px;
+    cursor: pointer;
+  }
+  @media (prefers-color-scheme: dark) {
+    .instalar { color: #DCE5F7; border-color: #6F8FCF; }
+  }
+  .instalar:hover { border-color: var(--rojo); color: var(--rojo); }
+  .instalar:focus-visible { outline: 3px solid var(--rojo); outline-offset: 3px; }
+  .aviso-ios {
+    max-width: 34ch;
+    text-align: center;
+    font-size: 14px;
+    color: var(--tinta-suave);
+    margin: 0;
+  }
+
+  /* ---------- Entrada: el arco se dibuja y las apps aparecen en orden ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .anillo path {
+      stroke-dasharray: var(--largo);
+      stroke-dashoffset: var(--largo);
+      animation: trazo 0.9s ease-out 0.1s forwards;
+    }
+    .js .escenario .app {
+      opacity: 0;
+      animation: aparece 0.35s ease-out forwards;
+      animation-delay: calc(0.2s + var(--i) * 0.11s);
+    }
+    @keyframes trazo { to { stroke-dashoffset: 0; } }
+    @keyframes aparece {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+      to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+  }
+
+  /* ---------- Celular y pantallas angostas: grilla ---------- */
+  .grilla { display: none; }
+  @media (max-width: 900px) {
+    body { padding-top: calc(env(safe-area-inset-top, 0px) + 20px); }
+    main { justify-content: flex-start; }
+    .escenario { aspect-ratio: auto; height: auto; display: flex; justify-content: center; }
+    .escenario svg.anillo, .escenario .app { display: none; }
+    .emblema {
+      position: relative;
+      left: auto; top: auto;
+      transform: none;
+      width: min(68vw, 300px);
+    }
+    .banda { width: 100%; max-width: 420px; margin-top: 10px; height: 60px; }
+    .banda .rayas { width: 16%; }
+    .banda h1 { font-size: clamp(28px, 9vw, 40px); }
+
+    .grilla {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 420px;
+      margin: 24px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .grilla li { display: flex; }
+    .grilla a {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 8px 12px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(22, 62, 140, 0.18);
+      text-align: center;
+      min-height: 140px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .grilla a { border-color: rgba(111, 143, 207, 0.35); }
+    }
+    .grilla .nodo {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid var(--azul);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .grilla .nodo img { width: 74%; height: 74%; object-fit: contain; }
+    .grilla .nombre {
+      font-family: 'Barlow Semi Condensed', 'Barlow', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      line-height: 1.15;
+    }
+    .grilla .detalle { font-size: 13px; line-height: 1.3; color: var(--tinta-suave); }
+    .grilla a:active { border-color: var(--rojo); }
+    .grilla a:focus-visible { outline: 3px solid var(--rojo); outline-offset: 2px; }
+  }
+</style>
 </head>
 <body>
-<div class="wrap">
-  <!-- INGRESO -->
-  <section class="panel login" id="login" hidden>
-    <img class="login-icon" src="/icon.svg" alt="" width="72" height="72">
-    <h1>Pólizas flota vehicular</h1>
-    <p>Ingresá con tu correo de la empresa.</p>
-    <form id="loginf" novalidate>
-      <label for="lemail">Correo</label>
-      <input class="txt" id="lemail" type="email" autocomplete="email" inputmode="email" required>
-      <button class="btn primary" type="submit" id="lbtn">Ingresar</button>
-      <div class="err" id="lerr" role="alert"></div>
-    </form>
-  </section>
-  <div class="loading" id="loading">Cargando…</div>
-
-  <div id="app" hidden>
-  <header class="top">
-    <div>
-      <h1 class="brand"><img src="/icon.svg" alt="" width="44" height="44">Pólizas flota vehicular</h1>
-      <p class="sub" id="hsub">Cargá la póliza, la factura y la base de CC para ver cuánto le toca a cada centro de costo.</p>
-      <div class="tabs" role="tablist" id="tabs" hidden>
-        <button role="tab" id="t-dash" aria-selected="true" type="button">Dashboard</button>
-        <button role="tab" id="t-cc" aria-selected="false" type="button">Totales<span class="t-long"> por CC</span></button>
-        <button role="tab" id="t-pat" aria-selected="false" type="button">Patentes<span class="t-long"> y asignación</span> <span class="cnt" id="t-cnt" hidden></span></button>
-        <button role="tab" id="t-usr" aria-selected="false" type="button" hidden>Usuarios</button>
+  <main>
+    <div class="escenario" id="escenario">
+      <svg class="anillo" viewBox="0 0 1040 620" aria-hidden="true"><path id="arco" /></svg>
+      <div class="emblema">
+        <img src="./icons/emblema.svg" alt="" width="2044" height="1243">
       </div>
+      <!-- Las apps se dibujan desde la lista APPS (más abajo) -->
     </div>
-    <div class="hright">
-      <select class="txt" id="per" aria-label="Período" hidden></select>
-      <button class="btn" id="newper" type="button" hidden>Cargar nuevo período</button>
-      <button class="btn primary" id="exp" type="button" hidden>Exportar a Excel</button>
-      <div class="user"><span id="uemail"></span><span class="urol" id="urol"></span><button class="linkbtn" type="button" id="logout">Salir</button></div>
+
+    <div class="banda">
+      <div class="rayas" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h1>Panel General</h1>
     </div>
-  <section class="panel invoice" id="invoice" aria-label="Factura" hidden>
-    <div class="inv-id">
-      <button type="button" class="pdfbtn" id="i-pdf" title="Ver el PDF de la factura" aria-label="Ver el PDF de la factura"><img src="/factura-pdf.png" alt="" width="60" height="60"><span class="pdfdot" hidden></span></button>
-      <div class="n" id="i-num"></div>
-      <dl id="i-dl"></dl>
-    </div>
-    <button class="asig" id="asig" type="button">
-      <span class="l">Asignadas</span>
-      <span class="v" id="pg-txt"></span>
-      <span class="bar"><i id="pg-bar"></i></span>
-      <span class="hint" id="pg-hint"></span>
-    </button>
-    <div class="amounts" id="i-amts"></div>
-  </section>
-  </header>
 
-  <!-- UPLOAD -->
-  <section class="panel upload" id="upload" hidden>
-    <h2>Cargar período</h2>
-    <p>Subí los archivos de la renovación: la póliza y la factura en PDF, la base de centros de costo y la base de zonas por patente en Excel. Podés arrastrarlos juntos; la aplicación reconoce cuál es cuál. Las patentes que ya tenían CC en el período anterior lo conservan.</p>
-    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Elegir archivos">
-      <b><span class="t-fine">Arrastrá los archivos acá o hacé clic para elegirlos</span><span class="t-touch">Tocá para elegir los archivos</span></b>
-      Póliza (.pdf), factura (.pdf), base de CC (.xlsx) y zonas por patente (.xlsx)
-    </div>
-    <input type="file" id="files" multiple accept=".pdf,.xlsx,.xls" hidden>
-    <div class="slots">
-      <div class="slot" id="s-poliza"><h3>Póliza <span class="st wait">Falta</span></h3><div class="fn"></div><div class="info"></div><div class="mini" hidden><i></i></div></div>
-      <div class="slot" id="s-factura"><h3>Factura <span class="st wait">Falta</span></h3><div class="fn"></div><div class="info"></div></div>
-      <div class="slot" id="s-cc"><h3>Base de CC <span class="st wait">Falta</span></h3><div class="fn"></div><div class="info"></div></div>
-      <div class="slot" id="s-zona"><h3>Zonas <span class="st wait">Opcional</span></h3><div class="fn"></div><div class="info"></div></div>
-    </div>
-    <ul class="checks" id="checks"></ul>
-    <div class="uactions">
-      <button class="btn primary" id="save" type="button" disabled>Guardar y ver totales por CC</button>
-      <button class="btn" id="cancel" type="button" hidden>Volver al período actual</button>
-      <span class="note" id="savenote"></span>
-    </div>
-  </section>
+    <ul class="grilla" id="grilla" aria-label="Aplicaciones"></ul>
 
-  <!-- SIN PERÍODOS (roles que no cargan) -->
-  <section class="panel sinper" id="sinper" hidden>
-    <h2>Todavía no hay períodos cargados</h2>
-    <p>Cuando un administrador cargue la póliza y la factura del semestre, acá vas a ver el prorrateo por centro de costo.</p>
-  </section>
+    <footer>
+      <button type="button" class="instalar" id="instalar" hidden>Instalar en este dispositivo</button>
+      <p class="aviso-ios" id="aviso-ios" hidden>Para instalarlo en iPhone o iPad: tocá Compartir y después “Agregar a inicio”.</p>
+    </footer>
+  </main>
 
-  <!-- USUARIOS (solo Administrador) -->
-  <section class="panel usr" id="usrview" aria-labelledby="u-title" hidden>
-    <h2 id="u-title">Usuarios</h2>
-    <p class="usr-sub">Ingresan solo con su correo. Un usuario desactivado no puede entrar, pero su nombre se conserva en el registro de actividad.</p>
-    <div class="tablewrap"><table class="utable">
-      <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Activo</th><th class="num">Ingresó</th><th>Último ingreso</th></tr></thead>
-      <tbody id="ub"><tr><td colspan="6" class="empty">Cargando usuarios…</td></tr></tbody>
-    </table></div>
+<script>
+  /* ---------------------------------------------------------------
+     APLICACIONES DEL PANEL
+     Cada app vive en su carpeta (apps/<carpeta>) y se publica en
+     /<carpeta>/. El ícono es el de la propia app, copiado en
+     icons/apps/<carpeta>.png.
+     El orden es el del arco: empieza abajo a la izquierda, sube y
+     termina abajo a la derecha.
+     Para sumar una app: agregar la carpeta en apps/, su ícono en
+     icons/apps/ y una línea acá. El arco se reparte solo.
+  --------------------------------------------------------------- */
+  const APPS = [
+    { carpeta: "auditoria-km",   nombre: "Auditoría de km",    detalle: "Km de Gestión, GPS y odómetro YPF comparados" },
+    { carpeta: "polizas",        nombre: "Pólizas de flota",   detalle: "Prorrateo de la póliza por centro de costo" },
+    { carpeta: "viajes-paradas", nombre: "Viajes y paradas",   detalle: "Recorridos y paradas del GPS" },
+    { carpeta: "gps-consumos",   nombre: "GPS y litros YPF",   detalle: "Resumen GPS y consumos de combustible" },
+    { carpeta: "neumaticos",     nombre: "Neumáticos",         detalle: "Historial de cambios por patente" },
+    { carpeta: "indicadores-gv", nombre: "Indicadores GV",     detalle: "Indicadores mensuales de gestión vehicular" },
+  ];
 
-    <form class="uadd" id="uadd" novalidate>
-      <h3>Agregar usuario</h3>
-      <div class="uadd-f">
-        <label>Nombre<input class="txt" id="ua-nombre" autocomplete="off" required></label>
-        <label>Correo<input class="txt" id="ua-email" type="email" inputmode="email" autocomplete="off" placeholder="nombre@fabricasrl.com.ar" required></label>
-        <label>Rol<select class="txt" id="ua-rol">
-          <option value="lectura">Lectura</option>
-          <option value="operador">Operador</option>
-          <option value="admin">Administrador</option>
-        </select></label>
-        <button class="btn primary" type="submit" id="ua-btn">Agregar usuario</button>
-      </div>
-      <p class="err" id="ua-err" role="alert"></p>
-    </form>
-    <dl class="roles">
-      <div><dt>Administrador</dt><dd>Todo lo de Operador, más subir archivos (póliza, factura, base de CC, zonas, asignaciones desde Excel y PDF de la factura) y esta hoja.</dd></div>
-      <div><dt>Operador</dt><dd>Asigna centros de costo fila por fila o en bloque. No sube archivos.</dd></div>
-      <div><dt>Lectura</dt><dd>Ve todas las hojas, exporta a Excel y abre el PDF de la factura. No puede cambiar nada.</dd></div>
-    </dl>
+  document.documentElement.classList.add("js");
 
-    <div class="act-h">
-      <h3 id="act-t">Actividad</h3>
-      <select class="txt" id="act-u" aria-label="Usuario"><option value="">Todos los usuarios</option></select>
-      <select class="txt" id="act-tipo" aria-label="Tipo de movimiento">
-        <option value="cambios">Cambios</option>
-        <option value="ingresos">Ingresos</option>
-        <option value="todo">Cambios e ingresos</option>
-      </select>
-    </div>
-    <div class="tablewrap"><table class="atable" aria-labelledby="act-t">
-      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
-      <tbody id="ab"></tbody>
-    </table></div>
-    <p class="act-n" id="act-n"></p>
-  </section>
+  /* Geometría del arco, en las unidades del viewBox (1040 × 620) */
+  const W = 1040, H = 620;
+  const CX = 520, CY = 370, R = 272;
+  const DESDE = 212, HASTA = -32;           // grados: 0 = derecha, sentido antihorario
 
-  <!-- MAIN -->
-  <div id="main" hidden>
+  const escenario = document.getElementById("escenario");
+  const grilla = document.getElementById("grilla");
+  const rad = (g) => (g * Math.PI) / 180;
+  const punto = (g) => ({ x: CX + R * Math.cos(rad(g)), y: CY - R * Math.sin(rad(g)) });
 
-    <!-- DASHBOARD -->
-    <section class="dash" id="dashview" aria-labelledby="d-title">
-      <h2 class="dash-title" id="d-title"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="10" height="3" rx="1"/><rect x="2" y="8.5" width="15" height="3" rx="1"/><rect x="2" y="14" width="7" height="3" rx="1"/></svg>Resumen general<span id="d-per"></span><button type="button" class="pdfbtn" id="d-pdf"><img src="/factura-pdf.png" alt="" width="40" height="40"><span class="pdfdot" hidden></span>Ver factura</button></h2>
-      <div class="kpis" id="d-kpis"></div>
-      <div class="dgrid g2">
-        <article class="dcard"><h3><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="10" height="3" rx="1"/><rect x="2" y="8.5" width="15" height="3" rx="1"/><rect x="2" y="14" width="7" height="3" rx="1"/></svg>Costo por centro de costo</h3><div class="dbody" id="d-bars"></div></article>
-        <article class="dcard"><h3><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 3a7 7 0 1 0 7 7H9z"/><path d="M11 1.2a7.8 7.8 0 0 1 7.8 7.8H11z"/></svg>Participación por centro de costo</h3><div class="dbody" id="d-donut"></div></article>
-      </div>
-      <div class="dgrid g3">
-        <article class="dcard"><h3><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l1.6-4.4A2 2 0 0 1 6.5 5.3h7a2 2 0 0 1 1.9 1.3L17 11v4.5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Estado de patentes</h3><div class="dbody" id="d-estado"></div></article>
-        <article class="dcard"><h3><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm2 4v2h8V6zm0 4v2h8v-2zm0 4v1.5h5V14z"/></svg>Últimos períodos</h3><div class="dbody" id="d-pers"></div></article>
-        <article class="dcard"><h3><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 19 17.5H1z"/></svg>Alertas y novedades</h3><div class="dbody" id="d-alerts"></div></article>
-      </div>
-    </section>
+  /* Arco de fondo, un poco más largo que el primer y el último nodo */
+  const ini = punto(DESDE + 11), fin = punto(HASTA - 11);
+  const arco = document.getElementById("arco");
+  arco.setAttribute("d", `M ${ini.x} ${ini.y} A ${R} ${R} 0 1 1 ${fin.x} ${fin.y}`);
+  arco.style.setProperty("--largo", Math.ceil(arco.getTotalLength()));
 
-    <section class="panel" id="tblpanel">
-      <div id="ccview" hidden>
-        <div class="tablewrap"><table>
-          <thead><tr><th>Centro de costo</th><th>Descripción</th><th>Participación</th><th class="num">Patentes</th><th class="num">Neto</th><th class="num">IVA</th><th class="num">Perc. IVA</th><th class="num">Otros imp.</th><th class="num">Total</th></tr></thead>
-          <tbody id="ccb"></tbody>
-          <tfoot id="ccf"></tfoot>
-        </table></div>
-      </div>
+  const paso = APPS.length > 1 ? (DESDE - HASTA) / (APPS.length - 1) : 0;
+  const ladoDe = (g) => {
+    const x = Math.cos(rad(g));
+    if (Math.sin(rad(g)) > 0.75) return x < 0 ? "arriba-izq" : "arriba-der";
+    return x < 0 ? "izq" : "der";
+  };
+  const icono = (a) => `./icons/apps/${a.carpeta}.png`;
+  const destino = (a) => `./${a.carpeta}/`;
 
-      <div id="patview" hidden>
-        <div class="toolbar">
-          <input class="txt fq" id="q" type="search" placeholder="Buscar patente, marca o CC" aria-label="Buscar">
-          <select class="txt fsel" id="fil" aria-label="Filtro por centro de costo"></select>
-          <select class="txt fsel" id="zf" aria-label="Zona"><option value="">Todas las zonas</option></select>
-          <select class="txt fsel only-m" id="sortsel" aria-label="Ordenar">
-            <option value="cert:1">Ordenar por certificado</option>
-            <option value="patente:1">Ordenar por patente</option>
-            <option value="total:-1">Mayor total primero</option>
-            <option value="total:1">Menor total primero</option>
-            <option value="cc:1">Ordenar por centro de costo</option>
-            <option value="zona:1">Ordenar por zona</option>
-            <option value="marca:1">Ordenar por marca</option>
-          </select>
-          <button class="btn" id="fclear" type="button" hidden>Limpiar filtros</button>
-          <span class="grow"></span>
-          <button class="btn imp" id="impz" type="button">Actualizar zonas</button>
-          <input type="file" id="impzf" accept=".xlsx,.xls" hidden>
-          <button class="btn imp" id="imp" type="button">Importar asignaciones</button>
-          <input type="file" id="impf" accept=".xlsx,.xls,.csv" hidden>
-        </div>
-        <div class="bulk" id="bulk">
-          <b id="bulk-n"></b>
-          <div class="cc bulk-cc"><button type="button" class="ccbtn empty" id="bulk-cc" aria-haspopup="dialog" aria-expanded="false" aria-label="Centro de costo para las seleccionadas"><span class="v">Centro de costo para todas</span><span class="arr" aria-hidden="true"></span></button></div>
-          <button class="btn primary" id="bulk-ok" type="button">Asignar a seleccionadas</button>
-          <button class="btn" id="bulk-clear" type="button">Quitar CC</button>
-          <button class="btn" id="bulk-x" type="button">Cancelar selección</button>
-        </div>
-        <div class="tablewrap"><table>
-          <thead><tr>
-            <th class="th-chk"><label class="selall"><input type="checkbox" id="all" aria-label="Seleccionar visibles"><span class="only-m">Seleccionar las visibles</span></label></th>
-            <th data-sort="cert">Cert.</th><th data-sort="patente">Patente</th><th data-sort="marca">Marca completa</th><th data-sort="zona">Zona</th><th data-sort="cc">Centro de costo</th>
-            <th class="num" data-sort="base" id="th-base">Premio certificado</th><th class="num" data-sort="pct">%</th>
-            <th class="num" data-sort="neto">Neto</th><th class="num" data-sort="iva">IVA</th><th class="num" data-sort="perc">Perc. IVA</th>
-            <th class="num" data-sort="otros">Otros imp.</th><th class="num" data-sort="total">Total</th>
-          </tr></thead>
-          <tbody id="tb"></tbody>
-          <tfoot id="tf"></tfoot>
-        </table></div>
-      </div>
-    </section>
-  </div>
-  </div>
-</div>
-<!-- Menú de centros de costo, estilo autofiltro de Excel -->
-<div class="ccpop-bg" id="ccpop-bg" hidden></div>
-<div class="ccpop" id="ccpop" role="dialog" aria-modal="false" aria-labelledby="ccpop-t" hidden>
-  <div class="ccpop-h"><b id="ccpop-t">Centro de costo</b><button type="button" class="ccpop-x" id="ccpop-x" aria-label="Cerrar">×</button></div>
-  <div class="ccpop-s">
-    <input type="search" id="ccpop-q" placeholder="Buscar CC o nombre" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="ccpop-l" aria-autocomplete="list" aria-label="Buscar CC o nombre">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.3 10.3 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-  </div>
-  <div class="ccpop-warn" id="ccpop-warn" hidden></div>
-  <div class="ccpop-l" id="ccpop-l" role="listbox" aria-label="Centros de costo habilitados"></div>
-  <div class="ccpop-n" id="ccpop-n" aria-live="polite"></div>
-  <div class="ccpop-f"><button type="button" class="btn primary" id="ccpop-ok">Aceptar</button><button type="button" class="btn" id="ccpop-no">Cancelar</button></div>
-</div>
-<!-- Visor del PDF de la factura -->
-<div class="pdfv" id="pdfv" role="dialog" aria-modal="true" aria-labelledby="pdfv-t" hidden>
-  <div class="pdfv-box">
-    <div class="pdfv-h">
-      <img src="/factura-pdf.png" alt="" width="30" height="30">
-      <div class="pdfv-tt"><b id="pdfv-t">Factura</b><small id="pdfv-s"></small></div>
-      <div class="pdfv-act">
-        <button type="button" class="btn" id="pdfv-zm" aria-label="Reducir">−</button>
-        <button type="button" class="btn" id="pdfv-zp" aria-label="Ampliar">+</button>
-        <a class="btn" id="pdfv-open" target="_blank" rel="noopener" hidden>Abrir en otra pestaña</a>
-        <a class="btn primary" id="pdfv-dl" hidden>Descargar</a>
-        <button type="button" class="pdfv-x" id="pdfv-x" aria-label="Cerrar">×</button>
-      </div>
-    </div>
-    <div class="pdfv-body" id="pdfv-body" tabindex="0"></div>
-  </div>
-</div>
-<input type="file" id="pdfv-file" accept=".pdf,application/pdf" hidden>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="/src/main.js"></script>
+  APPS.forEach((a, i) => {
+    const g = DESDE - paso * i;
+    const p = punto(g);
+
+    const nodo = document.createElement("a");
+    nodo.className = "app";
+    nodo.href = destino(a);
+    nodo.dataset.lado = ladoDe(g);
+    nodo.style.setProperty("--x", `${(p.x / W) * 100}%`);
+    nodo.style.setProperty("--y", `${(p.y / H) * 100}%`);
+    nodo.style.setProperty("--i", i);
+    nodo.innerHTML =
+      `<span class="nodo"><img src="${icono(a)}" alt="" width="256" height="256"></span>` +
+      `<span class="texto"><span class="nombre"></span><span class="detalle"></span></span>`;
+    nodo.querySelector(".nombre").textContent = a.nombre;
+    nodo.querySelector(".detalle").textContent = a.detalle;
+    escenario.appendChild(nodo);
+
+    const li = document.createElement("li");
+    li.innerHTML =
+      `<a href="${destino(a)}"><span class="nodo"><img src="${icono(a)}" alt="" width="256" height="256"></span>` +
+      `<span class="nombre"></span><span class="detalle"></span></a>`;
+    li.querySelector(".nombre").textContent = a.nombre;
+    li.querySelector(".detalle").textContent = a.detalle;
+    grilla.appendChild(li);
+  });
+
+  /* Instalación como app (PC y Android) */
+  const btn = document.getElementById("instalar");
+  let pedido = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    pedido = e;
+    btn.hidden = false;
+  });
+  btn.addEventListener("click", async () => {
+    if (!pedido) return;
+    pedido.prompt();
+    await pedido.userChoice;
+    pedido = null;
+    btn.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { btn.hidden = true; });
+
+  /* iPhone / iPad: Safari no ofrece el aviso automático */
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const instalada = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (esIOS && !instalada) document.getElementById("aviso-ios").hidden = false;
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    });
+  }
+</script>
 </body>
 </html>
