@@ -2,6 +2,7 @@
   "name": "Pólizas flota vehicular",
   "short_name": "Pólizas flota",
   "lang": "es-AR",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
