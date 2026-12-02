@@ -1,6 +1,6 @@
 // Service worker: permite instalar la app y abrirla aunque la red falle.
 // Los datos (Supabase) nunca se guardan en caché: siempre se piden en vivo.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `neumaticos-${VERSION}`;
 const SHELL = [
   './',
@@ -36,8 +36,10 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copia = res.clone(); // se clona ANTES de devolverla al navegador
-          caches.open(CACHE).then((c) => c.put('./', copia));
+          if (res.ok) { // un 404 o un error del servidor no pisa la copia buena
+            const copia = res.clone(); // se clona ANTES de devolverla al navegador
+            caches.open(CACHE).then((c) => c.put('./', copia));
+          }
           return res;
         })
         .catch(() => caches.match('./'))
