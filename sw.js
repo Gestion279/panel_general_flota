@@ -3,7 +3,7 @@
    la red y, si no hay conexión, muestra la última copia guardada.
    No toca nada de las aplicaciones: cada una tiene su propia carpeta y
    su propio service worker. Al publicar cambios en la portada, subí VERSION. */
-const VERSION = "panel-general-v1";
+const VERSION = "panel-general-v2";
 const APPS = ["/gps-consumos/", "/viajes-paradas/", "/neumaticos/", "/polizas/", "/auditoria-km/", "/indicadores-gv/"];
 const SHELL = [
   "/", "/index.html", "/manifest.webmanifest", "/icons/emblema.svg",
@@ -34,6 +34,8 @@ self.addEventListener("fetch", (e) => {
         if (r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copia)); }
         return r;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match("/")))
+      // Sin conexión: la copia guardada; la portada solo como respaldo de una página,
+      // nunca en lugar de una imagen o del manifest.
+      .catch(() => caches.match(e.request).then((r) => r || (e.request.mode === "navigate" ? caches.match("/") : Response.error())))
   );
 });

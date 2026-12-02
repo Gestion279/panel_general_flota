@@ -2,7 +2,7 @@
   "name": "Panel General — Gestión de flota",
   "short_name": "Panel General",
   "description": "Acceso a las aplicaciones de gestión de la flota de vehículos.",
-  "id": "/",
+  "id": "/?app=panel-general",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
