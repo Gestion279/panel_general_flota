@@ -17,10 +17,13 @@ async function loadPdfjs() {
 /* ================= Supabase ================= */
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
-// Ingreso sin correo: si VITE_USUARIO_FIJO tiene un correo de seg_usuarios, la app entra
-// directo con ese usuario y no muestra la pantalla de ingreso ni el botón Salir.
-// Para volver a pedir el correo, borrar la variable en Vercel y volver a publicar.
-const USUARIO_FIJO = (import.meta.env.VITE_USUARIO_FIJO || "").trim().toLowerCase();
+// Ingreso sin correo: como el resto del Panel General, la app entra directo, sin pantalla
+// de ingreso ni botón Salir. La base igual necesita un usuario de seg_usuarios para operar:
+// se usa USUARIO_PANEL, o el correo de VITE_USUARIO_FIJO si está cargado en Vercel.
+// Todo lo que se haga queda registrado en la actividad a nombre de ese usuario, con su rol.
+// La pantalla de ingreso no se muestra nunca.
+const USUARIO_PANEL = "cg@fabricasrl.com.ar";
+const USUARIO_FIJO = (import.meta.env.VITE_USUARIO_FIJO || "").trim().toLowerCase() || USUARIO_PANEL;
 // El correo del usuario viaja en el encabezado x-usuario; la base solo
 // muestra datos y acepta cambios si ese correo está en seg_usuarios.
 let sb = null;
@@ -1316,7 +1319,7 @@ async function start() {
     try {
       const u = await validar(USUARIO_FIJO);
       if (u) await entrar(u);
-      else salir(`El correo configurado en VITE_USUARIO_FIJO (${USUARIO_FIJO}) no está habilitado: agregalo a la lista de usuarios con rol Administrador.`);
+      else salir(`El usuario del panel (${USUARIO_FIJO}) no está activo en la lista de usuarios de Pólizas. Activalo en Supabase (tabla seg_usuarios) o cargá otro correo en VITE_USUARIO_FIJO.`);
     } catch (e) { $("loading").textContent = "No se pudo conectar con la base de datos: " + errMsg(e); }
     return;
   }
