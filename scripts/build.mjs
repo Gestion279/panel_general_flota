@@ -15,6 +15,21 @@ const ESTATICAS = ["gps-consumos", "viajes-paradas", "neumaticos", "auditoria-km
 const CON_BUILD = ["polizas"];
 const NO_PUBLICAR = new Set(["README.md", "supabase", ".gitignore", ".env.example", ".env.local", "node_modules", "vercel.json"]);
 
+// Tiene que correr desde la raíz del repositorio. Si en Vercel el "Root Directory"
+// apunta a una subcarpeta (por ejemplo apps/polizas), este script ni siquiera se
+// ejecuta y Vercel publica esa app sola en "/": revisar Settings → Build and Deployment.
+if (!existsSync("apps") || !readFileSync("index.html", "utf8").includes("<h1>Panel General</h1>")) {
+  throw new Error("build.mjs se tiene que ejecutar desde la raíz del Panel General.");
+}
+
+// En Vercel, sin estas variables Pólizas se publica pero no conecta con la base.
+if (process.env.VERCEL && !process.env.SIN_POLIZAS) {
+  const faltan = ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"].filter(
+    (v) => !process.env[v] && !(v === "VITE_SUPABASE_PUBLISHABLE_KEY" && process.env.VITE_SUPABASE_ANON_KEY)
+  );
+  if (faltan.length) throw new Error(`Faltan variables de entorno en Vercel para Pólizas: ${faltan.join(", ")}`);
+}
+
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST);
 
@@ -39,7 +54,9 @@ if (process.env.SIN_POLIZAS) {
 } else {
   for (const app of CON_BUILD) {
     const cwd = join("apps", app);
-    execSync("npm install --no-audit --no-fund", { cwd, stdio: "inherit" });
+    // Con package-lock.json se instala exactamente lo mismo en cada publicación.
+    const instalar = existsSync(join(cwd, "package-lock.json")) ? "npm ci" : "npm install";
+    execSync(`${instalar} --no-audit --no-fund`, { cwd, stdio: "inherit" });
     execSync(`npx vite build --base=/${app}/ --outDir ../../${DIST}/${app} --emptyOutDir`, { cwd, stdio: "inherit" });
     publicadas.push(app);
     console.log(`✓ ${app}`);
@@ -56,5 +73,9 @@ for (const app of publicadas) {
   if (i === -1) throw new Error(`${archivo} no tiene </body>`);
   writeFileSync(archivo, html.slice(0, i) + boton + html.slice(i));
 }
+
+// Control final: en "/" tiene que quedar la portada, no una de las apps.
+const portada = readFileSync(join(DIST, "index.html"), "utf8");
+if (!portada.includes("<title>Panel General")) throw new Error(`${DIST}/index.html no es la portada del Panel General`);
 
 console.log(`\nListo: ${publicadas.length} apps en ${DIST}/`);
