@@ -82,9 +82,8 @@ Abrí `http://localhost:8080`. Pólizas necesita `apps/polizas/.env.local` con l
 En la portada, el botón **Instalar en este dispositivo** aparece en Chrome y Edge (PC y Android).
 En iPhone o iPad: Compartir → **Agregar a inicio**. El ícono instalado es el emblema central.
 
-Cada aplicación muestra el emblema del panel arriba, al principio de su título: tocándolo se vuelve
-a la portada. Lo agrega `scripts/volver-al-panel.html` al publicar; si una app nueva no tiene título,
-el emblema queda fijo arriba a la izquierda.
+Cada aplicación muestra arriba a la izquierda un botón redondo flotante con el emblema para volver
+a la portada, en el navegador y en la app instalada. Lo agrega `scripts/volver-al-panel.html` al publicar.
 
 ## Agregar una aplicación
 
