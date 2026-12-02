@@ -4,7 +4,7 @@
    instante no hay conexión. Los datos siempre se piden en vivo a
    Supabase — este SW no los cachea. */
 
-const CACHE_NAME = 'indicadores-gv-shell-v1';
+const CACHE_NAME = 'indicadores-gv-shell-v2';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -34,21 +34,33 @@ self.addEventListener('fetch', (event) => {
   // Nunca cachear llamadas a Supabase: siempre red, siempre datos frescos.
   if (url.hostname.endsWith('supabase.co')) return;
 
-  // Para el resto (shell propio), estrategia "cache primero, red de respaldo".
-  if (event.request.method === 'GET' && url.origin === self.location.origin) {
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  const guardar = (res) => {
+    if (res && res.ok) {
+      const clone = res.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+    }
+    return res;
+  };
+
+  // La página y config.js, red primero: así cada publicación se ve en la
+  // primera visita. Antes iban "caché primero" y quedaban una versión atrás.
+  const esPagina = event.request.mode === 'navigate' || url.pathname.endsWith('/config.js');
+  if (esPagina) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        const network = fetch(event.request)
-          .then((res) => {
-            if (res && res.ok) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-            }
-            return res;
-          })
-          .catch(() => cached);
-        return cached || network;
-      })
+      fetch(event.request).then(guardar)
+        .catch(() => caches.match(event.request, { ignoreSearch: true })
+          .then((r) => r || caches.match('./index.html')))
     );
+    return;
   }
+
+  // Íconos, logos y manifest: caché primero y actualización en segundo plano.
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const network = fetch(event.request).then(guardar).catch(() => cached);
+      return cached || network;
+    })
+  );
 });
