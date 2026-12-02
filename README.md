@@ -11,7 +11,7 @@ Un solo sitio con la portada del panel y las seis aplicaciones de flota, cada un
 | Neumáticos | `/neumaticos/` | `apps/neumaticos` |
 | Indicadores GV | `/indicadores-gv/` | `apps/indicadores-gv` |
 
-No hay login. Todas las apps siguen usando el mismo proyecto de Supabase que ya tenían.
+No hay login en ninguna app (Pólizas entra con un usuario fijo; ver `apps/polizas/README.md`, sección **Ingreso**). Todas las apps siguen usando el mismo proyecto de Supabase que ya tenían.
 
 ## Estructura
 
