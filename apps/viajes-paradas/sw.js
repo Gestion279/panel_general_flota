@@ -2,7 +2,7 @@
 // panel "instalable" (ícono en el escritorio / "Agregar a pantalla de
 // inicio" en el celular) y para que, una vez abierto una vez, siga
 // funcionando aunque no haya conexión.
-const CACHE_NAME = 'flota-gps-v2';
+const CACHE_NAME = 'flota-gps-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -42,7 +42,12 @@ self.addEventListener('activate', function(event){
 // no hay conexión.
 self.addEventListener('fetch', function(event){
   const req = event.request;
-  const isSameOrigin = new URL(req.url).origin === self.location.origin;
+  const url = new URL(req.url);
+  // Supabase (datos) y todo lo que no sea lectura: directo a la red, sin pasar
+  // por la caché. Antes cada consulta a Supabase quedaba guardada y la caché
+  // crecía sin límite con datos viejos.
+  if(req.method !== 'GET' || url.hostname.endsWith('supabase.co')) return;
+  const isSameOrigin = url.origin === self.location.origin;
   // El documento HTML (la navegación al panel en sí) es lo único que
   // realmente necesita estar siempre al día: si va con "caché primero"
   // como el resto, cualquier actualización del panel queda invisible
@@ -54,8 +59,10 @@ self.addEventListener('fetch', function(event){
   if(isSameOrigin && isHTML){
     event.respondWith(
       fetch(req).then(function(res){
-        const resClone = res.clone();
-        caches.open(CACHE_NAME).then(function(cache){ cache.put(req, resClone); });
+        if(res.ok){
+          const resClone = res.clone();
+          caches.open(CACHE_NAME).then(function(cache){ cache.put(req, resClone); });
+        }
         return res;
       }).catch(function(){
         return caches.match(req).then(function(cached){ return cached || caches.match('./index.html'); });
@@ -68,17 +75,21 @@ self.addEventListener('fetch', function(event){
     event.respondWith(
       caches.match(req).then(function(cached){
         return cached || fetch(req).then(function(res){
-          const resClone = res.clone();
-          caches.open(CACHE_NAME).then(function(cache){ cache.put(req, resClone); });
+          if(res.ok){
+            const resClone = res.clone();
+            caches.open(CACHE_NAME).then(function(cache){ cache.put(req, resClone); });
+          }
           return res;
         });
-      }).catch(function(){ return caches.match('./index.html'); })
+      }).catch(function(){ return Response.error(); })
     );
   } else {
     event.respondWith(
       fetch(req).then(function(res){
-        const resClone = res.clone();
-        caches.open(CACHE_NAME).then(function(cache){ cache.put(req, resClone); });
+        if(res.ok || res.type === 'opaque'){
+          const resClone = res.clone();
+          caches.open(CACHE_NAME).then(function(cache){ cache.put(req, resClone); });
+        }
         return res;
       }).catch(function(){ return caches.match(req); })
     );
