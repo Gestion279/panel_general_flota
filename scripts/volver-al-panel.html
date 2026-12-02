@@ -1,11 +1,19 @@
-<!-- Panel General: botón para volver a la portada. Se agrega solo al publicar
-     (scripts/build.mjs) y aparece únicamente cuando la app está abierta como
-     aplicación instalada, donde no hay barra ni botón "atrás" del navegador. -->
-<a id="pg-volver" href="/" aria-label="Volver al Panel General" title="Volver al Panel General" hidden><img src="/icons/emblema.svg" alt="" width="34" height="21"></a>
+<!-- Panel General: logo para volver a la portada. Se agrega solo al publicar
+     (scripts/build.mjs) a cada aplicación. Se ubica arriba, al principio del
+     título de la app, para no tapar nada. Si la app no tiene título, queda
+     fijo arriba a la izquierda. -->
+<a id="pg-volver" href="/" aria-label="Volver al Panel General" title="Volver al Panel General"><img src="/icons/emblema.svg" alt="" width="34" height="21"></a>
 <style>
-  #pg-volver { position: fixed; z-index: 2147483000; left: calc(env(safe-area-inset-left, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: 50px; height: 50px; border-radius: 50%; background: #FFFFFF; border: 2.5px solid #163E8C; box-shadow: 0 2px 8px rgba(14, 42, 99, 0.28); display: grid; place-items: center; padding: 0; text-decoration: none; }
-  #pg-volver[hidden] { display: none; }
-  #pg-volver img { width: 34px; height: auto; display: block; }
+  #pg-volver { position: fixed; z-index: 2147483000; left: calc(env(safe-area-inset-left, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 10px); width: 44px; height: 44px; border-radius: 50%; background: #FFFFFF; border: 2.5px solid #163E8C; box-shadow: 0 2px 6px rgba(14, 42, 99, 0.22); display: grid; place-items: center; padding: 0; text-decoration: none; box-sizing: border-box; }
+  #pg-volver.pg-en-titulo { position: static; display: inline-grid; flex: none; vertical-align: middle; margin: 0 12px 0 0; z-index: auto; width: 40px; height: 40px; }
+  #pg-volver.pg-en-titulo.pg-flex { margin-right: 0; }
+  #pg-volver.pg-en-titulo img { width: 28px; }
+  @media (max-width: 600px) {
+    #pg-volver.pg-en-titulo { width: 34px; height: 34px; border-width: 2px; margin-right: 8px; }
+    #pg-volver.pg-en-titulo.pg-flex { margin-right: 0; }
+    #pg-volver.pg-en-titulo img { width: 24px; }
+  }
+  #pg-volver img { width: 30px; height: auto; display: block; }
   #pg-volver:hover { border-color: #D41F2C; }
   #pg-volver:focus-visible { outline: 3px solid #D41F2C; outline-offset: 3px; }
   @media print { #pg-volver { display: none; } }
@@ -14,6 +22,40 @@
   (function () {
     var a = document.getElementById("pg-volver");
     if (!a) return;
-    if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) a.hidden = false;
+    // Dónde va el logo, en orden: el bloque de marca (si la app tiene su propio logo
+    // al lado del título) o el título principal del encabezado.
+    var LUGARES = [".topbar .brand:has(.brand-mark)", ".topbar-titles", "header h1", ".topbar h1", ".top h1", "h1"];
+    function ubicar() {
+      for (var i = 0; i < LUGARES.length; i++) {
+        var el = null;
+        try { el = document.querySelector(LUGARES[i]); } catch (e) { }
+        if (el && el.offsetParent !== null) {
+          if (a.parentNode !== el) {
+            el.insertBefore(a, el.firstChild);
+            // Si el contenedor ya separa sus elementos (flex con gap), no se suma margen.
+            var cs = getComputedStyle(el), conGap = /flex|grid/.test(cs.display) && parseFloat(cs.columnGap) > 0;
+            a.className = "pg-en-titulo" + (conGap ? " pg-flex" : "");
+          }
+          return true;
+        }
+      }
+      return false;
+    }
+    function revisar() {
+      // Si la app redibujó su contenido y se llevó el logo, se vuelve a poner.
+      if (!a.isConnected) { a.className = ""; document.body.appendChild(a); }
+      var p = a.parentNode;
+      if (p === document.body || !p || p.offsetParent === null) {
+        if (!ubicar() && p !== document.body) { a.className = ""; document.body.appendChild(a); }
+      }
+    }
+    ubicar();
+    // Apps que arman o cambian el encabezado después de cargar.
+    var pendiente = false;
+    new MutationObserver(function () {
+      if (pendiente) return;
+      pendiente = true;
+      requestAnimationFrame(function () { pendiente = false; revisar(); });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
   })();
 </script>
