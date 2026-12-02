@@ -2012,11 +2012,9 @@ function buildViajeRow(rows, vehiculos, dispositivo, grupo, f){
       km: parseDistanceKm(f.distancia),
       velocidad: parseSpeed(f.velocidadMedia),
       coordInicio: parseCoordPair(f.ubicacionInicio),
-      coordFin: parseCoordPair(f.ubicacionFin),
-      raw: {
-        horaInicio: f.horaInicio || '', ubicacionInicio: f.ubicacionInicio || '', horaFin: f.horaFin || '',
-        ubicacionFin: f.ubicacionFin || '', duracion: f.duracion || '', distancia: f.distancia || '', velocidadMedia: f.velocidadMedia || ''
-      }
+      coordFin: parseCoordPair(f.ubicacionFin)
+      // Ya no se guarda 'raw' (copia del Excel): ocupaba casi la mitad del
+      // espacio. Históricos lo reconstruye con rawViajeDesde().
     }
   });
   return true;
@@ -2042,11 +2040,9 @@ function buildParadaRow(rows, vehiculos, dispositivo, grupo, f){
       direccion,
       geoZona,
       identificada: isZoneIdentified(geoZona, direccion),
-      coord: parseCoordPair(f.ubicacion),
-      raw: {
-        horaInicio: f.horaInicio || '', ubicacion: f.ubicacion || '', horaFin: f.horaFin || '',
-        duracion: f.duracion || '', odometro: f.odometro || '', direccionCalle: direccion, geoZona: geoZona
-      }
+      coord: parseCoordPair(f.ubicacion)
+      // Ya no se guarda 'raw' (copia del Excel): Históricos lo reconstruye
+      // con rawParadaDesde().
     }
   });
   return true;
@@ -2128,7 +2124,7 @@ function buildVehiclesFromRows(viajesRows, paradasRows, labelMap){
       velocidad: d.velocidad || 0,
       coordInicio: d.coordInicio || null,
       coordFin: d.coordFin || null,
-      raw: d.raw || {}
+      raw: d.raw || rawViajeDesde(r.inicio, d)
     });
   });
   paradasRows.forEach(r=>{
@@ -2143,9 +2139,53 @@ function buildVehiclesFromRows(viajesRows, paradasRows, labelMap){
       geoZona: d.geoZona || '',
       identificada: !!d.identificada,
       coord: d.coord || null,
-      raw: d.raw || {}
+      raw: d.raw || rawParadaDesde(r.inicio, d)
     });
   });
+}
+
+// Reconstruye los textos "como en el Excel" (para Históricos y el PDF) a
+// partir de los datos ya procesados, en las filas que no tienen 'raw'.
+function fmtFechaExcel(v){
+  if(!v) return '';
+  const d = new Date(v);
+  if(isNaN(d)) return '';
+  const p = n => String(n).padStart(2,'0');
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function fmtDuracionExcel(min){
+  if(min === null || min === undefined || isNaN(min)) return '';
+  return `${Math.floor(min/60)} h ${min%60} min`;
+}
+function fmtCoordExcel(c){
+  if(!Array.isArray(c) || c.length < 2) return '';
+  return `${Number(c[0]).toFixed(6)}°, ${Number(c[1]).toFixed(6)}°`;
+}
+function fmtKmExcel(n){
+  if(n === null || n === undefined || isNaN(n)) return '';
+  return `${fmtNum(n, 1)} km`;
+}
+function rawViajeDesde(inicio, d){
+  return {
+    horaInicio: fmtFechaExcel(inicio),
+    ubicacionInicio: fmtCoordExcel(d.coordInicio),
+    horaFin: fmtFechaExcel(d.fin),
+    ubicacionFin: fmtCoordExcel(d.coordFin),
+    duracion: fmtDuracionExcel(d.durMin),
+    distancia: fmtKmExcel(d.km),
+    velocidadMedia: d.velocidad ? `${fmtNum(d.velocidad, 0)} km/h` : ''
+  };
+}
+function rawParadaDesde(inicio, d){
+  return {
+    horaInicio: fmtFechaExcel(inicio),
+    ubicacion: fmtCoordExcel(d.coord),
+    horaFin: fmtFechaExcel(d.fin),
+    duracion: fmtDuracionExcel(d.durMin),
+    odometro: fmtKmExcel(d.odometro),
+    direccionCalle: d.direccion || '',
+    geoZona: d.geoZona || ''
+  };
 }
 
 function sheetRows(ws){
