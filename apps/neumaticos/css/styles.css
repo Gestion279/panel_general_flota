@@ -340,8 +340,7 @@ dialog:not([open]) { display: none !important; }
   .wrap { padding: 0 12px 40px; }
   header.top { margin: 0 -12px 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; gap: 8px; }
   header.top > div:first-child { flex: 1 1 100%; }
-  .brand { font-size: 20px; padding-right: 172px; }
-  .brand:has(#pg-volver) > img { display: none; } /* en celular, el emblema del panel reemplaza al ícono */
+  .brand { font-size: 20px; padding-right: 150px; }
   .brand img { width: 32px; height: 32px; }
   .sub { display: none; }
   .hright { order: -1; position: absolute; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); padding: 0; gap: 6px; }
