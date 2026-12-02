@@ -19,10 +19,13 @@
   const DIAS_ALERTA = 180; // amarillo: entre 6 y 12 meses sin cambio
   const DIAS_VENCIDO = 365; // rojo: más de 12 meses sin cambio
 
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  // Si el CDN del lector de PDF no carga, la app sigue funcionando: solo falla la lectura de PDF.
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
 
-  const configurado = !!SUPABASE_URL && !SUPABASE_URL.includes("TU-PROYECTO");
+  const configurado = !!SUPABASE_URL && !SUPABASE_URL.includes("TU-PROYECTO") && !!window.supabase;
   const sb = configurado ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
   const $ = (id) => document.getElementById(id);
@@ -521,7 +524,9 @@
 
     if (!configurado) {
       tf.innerHTML = "";
-      tb.innerHTML = vacio(10, "Falta configurar <code>js/config.js</code> con la URL y la anon key de Supabase.");
+      tb.innerHTML = vacio(10, window.supabase
+        ? "Falta configurar <code>js/config.js</code> con la URL y la anon key de Supabase."
+        : "No se pudo cargar la conexión con la base de datos. Revisá la conexión a internet y recargá la página.");
       return;
     }
     if (state.cargando) {
