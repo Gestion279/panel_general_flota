@@ -64,6 +64,8 @@ header.top{padding:calc(18px + env(safe-area-inset-top,0px)) 0 14px;border-botto
 header.top .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 h1{margin:0;font-size:30px;font-weight:700;font-stretch:72%;letter-spacing:.2px;line-height:1}
 .subtitle{margin:6px 0 0;color:var(--ink-2);font-size:14px}
+.brandrow{display:flex;align-items:center;gap:12px;min-width:0}
+.brandrow img{width:44px;height:44px;flex:none}
 .conn{font-size:13px;color:var(--ink-3);display:flex;gap:10px;align-items:center}
 .conn .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);display:inline-block}
 .conn.ok .dot{background:var(--ok)} .conn.err .dot{background:var(--bad)}
@@ -325,6 +327,8 @@ table.pv tbody tr{cursor:pointer}
   .wrap{padding:0 14px}
   header.top{padding:calc(12px + env(safe-area-inset-top,0px)) 0 10px;position:sticky;top:0;z-index:10}
   header.top .wrap{align-items:center;flex-wrap:nowrap}
+  .brandrow img{width:32px;height:32px}
+  .brandrow{gap:8px}
   h1{font-size:24px}
   .subtitle{display:none}
   .hright{gap:8px;flex-wrap:nowrap}
@@ -386,9 +390,12 @@ table.pv tbody tr{cursor:pointer}
 <body>
 <header class="top">
   <div class="wrap">
-    <div>
-      <h1>Auditoría de km</h1>
-      <p class="subtitle">Informe GV, GPS y odómetro de YPF, por vehículo y mes</p>
+    <div class="brandrow">
+      <img src="icons/icon-192.png" alt="" width="44" height="44">
+      <div>
+        <h1>Auditoría de km</h1>
+        <p class="subtitle">Informe GV, GPS y odómetro de YPF, por vehículo y mes</p>
+      </div>
     </div>
     <div class="hright">
       <button class="btn install" id="btnInstall" type="button" hidden>Instalar app</button>
