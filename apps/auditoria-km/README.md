@@ -39,9 +39,11 @@ Cuando publiques cambios importantes, subí el número de `VERSION` en `sw.js` p
 Ninguna fuente se toma como verdad absoluta: el **km de referencia** de cada mes sale del acuerdo entre las fuentes. Se calcula en la app, así que no hace falta cambiar nada en Supabase (la columna `km_referencia` de la vista ya no se usa).
 
 1. **Fuentes válidas.** Se descartan los registros de más de 15.000 km, el Informe GV con más de 30 km/L, el GPS sin horas de motor o marcado atípico y el odómetro de YPF que cubre menos del 90 % del mes.
-2. **Comparación de a pares.** Dos fuentes coinciden si difieren menos que la tolerancia; si una de las dos es el odómetro de YPF se suma su margen de ±10 %. Si las tres coinciden, la referencia es la mediana. Si dos coinciden y la tercera no, el error es de la tercera, sea cual sea, y la referencia es el promedio de las dos.
+2. **Comparación de a pares.** Dos fuentes coinciden si difieren menos que la tolerancia o menos de 300 km (así los vehículos con poco recorrido no saltan por diferencias chicas); si una de las dos es el odómetro de YPF se suma su margen de ±10 %. Si las tres coinciden, la referencia es la mediana. Si dos coinciden y la tercera no, el error es de la tercera, sea cual sea, y la referencia es el promedio de las dos.
 3. **Desempate por combustible.** Si no hay acuerdo, se estima el km del mes con los litros cargados (YPF, o los del Informe GV si no hay) por el km/L habitual del vehículo: la mediana de los meses en que las fuentes coincidieron (por vehículo con 3 meses o más; si no, por modelo o de toda la flota). La fuente que cae dentro del ±20 % de esa estimación es la correcta y las que quedan afuera tienen error.
 4. **Fuente más confiable.** Si tampoco alcanza, se toma como referencia la fuente que menos falla en ese vehículo, sin marcar error a las demás, y el mes queda "Sin consenso" para revisar a mano.
+
+Las tarjetas de arriba cuentan solo los **errores**; los desvíos menores se muestran aparte como "a revisar". Los umbrales están en las constantes `MIN_DIF_KM`, `ERROR_MIN_KM` y `ERROR_FACTOR` de `index.html`.
 
 En el detalle de cada vehículo se ve la **confiabilidad de cada fuente**: en cuántos de los meses comparados no coincidió con las demás.
 
@@ -50,12 +52,16 @@ En el detalle de cada vehículo se ve la **confiabilidad de cada fuente**: en cu
 | Más de 15.000 km | Informe GV o GPS informan más de 15.000 km en el mes. Error de carga; no se usa en totales. |
 | Imposible | Los km del Informe GV darían más de 30 km por litro. Suele ser el odómetro cargado como km. |
 | Litros sin km | El Informe GV tiene litros pero menos de 50 km. |
-| Falta en Informe GV | La referencia registra recorrido y el Informe GV no tiene el mes. |
-| Error Informe GV | GPS y odómetro coinciden (o el combustible lo confirma) y el Informe GV no. |
-| Error GPS | Informe GV y odómetro coinciden (o el combustible lo confirma) y el GPS no: revisar el equipo. |
-| Error odómetro YPF | Informe GV y GPS coinciden y el odómetro de YPF no. |
+| Falta en Informe GV | La referencia registra recorrido y el Informe GV no tiene el mes. Es error desde 500 km; por debajo, a revisar. |
+| No está en el Informe GV | El vehículo no figura en el Informe GV en ningún mes: no se cuenta como faltante. |
+| Error Informe GV | GPS y odómetro coinciden (o el combustible lo confirma) y el Informe GV se aparta más del doble de la tolerancia y más de 500 km. |
+| Desvío Informe GV | El Informe GV se aparta más que la tolerancia, pero menos del doble o de 500 km. A revisar; no cuenta como error. |
+| Error GPS | Informe GV y odómetro coinciden (o el combustible lo confirma) y el GPS se aparta más del doble de la tolerancia y más de 500 km: revisar el equipo. |
+| Desvío GPS | Igual, con una diferencia menor. A revisar. |
+| Error odómetro YPF | Informe GV y GPS coinciden y el odómetro de YPF se aparta más del doble de (tolerancia + 10 %) y más de 500 km. |
+| Desvío odómetro YPF | Igual, con una diferencia menor. A revisar. |
 | Sin consenso | Las fuentes no coinciden y no se puede decidir cuál falla, o fallan dos a la vez. |
-| GPS sin encendido | El GPS informa 0 horas de motor; no se usa en el consenso. |
+| GPS sin encendido | El GPS informa 0 horas de motor; no se usa en el consenso. Cuenta para el GPS solo si además se aparta de la referencia (a revisar). |
 | GPS atípico | El reporte GPS fue marcado atípico al importarlo; no se usa en el consenso. |
 | Sin referencia | Hay km en el Informe GV pero ninguna otra fuente; solo se compara con el combustible. |
 | Coincide | Las fuentes válidas coinciden dentro de la tolerancia. |

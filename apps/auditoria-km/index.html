@@ -236,6 +236,10 @@ td.why .tag{margin-right:4px}
 .mc.gv{background:var(--gv-bg);color:var(--gv)} .mc.gps{background:var(--gps-bg);color:var(--gps)} .mc.ypf{background:var(--ypf-bg);color:var(--ypf)}
 .mc.x{background:var(--gv);color:var(--surface)} .mc.sc{background:var(--surface);color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)} .mc.wn{background:var(--warn-bg);color:var(--warn)}
 .mc:hover{outline:2px solid var(--focus);outline-offset:-2px}
+.mc.rv{background:var(--surface);font-weight:600;box-shadow:inset 0 0 0 1px currentColor}
+.mc.sc.rv{box-shadow:inset 0 0 0 1px var(--bad)}
+.mley .mute{color:var(--ink-3)}
+.fcn em{font-style:normal;margin-left:auto;font-size:12.5px;color:var(--warn);font-weight:600;white-space:nowrap}
 .nota{font-size:13px;color:var(--ink-3);margin:10px 0 0}
 
 /* Fuentes por vehículo */
@@ -415,6 +419,9 @@ const LS_KEY = "auditoria_km_conexion";
 const LS_DATA = "auditoria_km_datos";
 const PAGE = 1000, ROWS_PER_PAGE = 100;
 const MIN_KM_ACTIVIDAD = 50;          // por debajo, el mes se considera sin actividad
+const MIN_DIF_KM = 300;               // dos fuentes que difieren menos que esto coinciden, aunque el % sea alto
+const ERROR_MIN_KM = 500;             // un desvío es error solo si supera esta diferencia en km…
+const ERROR_FACTOR = 2;               // …y el doble de la tolerancia; si no, queda "a revisar"
 // Ningún vehículo de la flota recorre esto en un mes:
 // cualquier registro por encima es un error de carga (dígito de más, odómetro mal tipeado).
 // Se avisa y se deja fuera de los totales, pero nunca se modifica en Supabase.
@@ -472,7 +479,8 @@ function calcularSaltos(cargas){
   const meses = new Map();
   cargas.forEach(c => {
     const odo = c.odometro===null || c.odometro===undefined ? null : Number(c.odometro);
-    if(c.es_combustible===false || odo===null || !(odo>0) || !c.fecha) return;
+    // Mismas lecturas que descarta la vista limpia: sin odómetro, menores a 1.000 o de relleno
+    if(c.es_combustible===false || odo===null || odo<1000 || RELLENO.has(odo) || !c.fecha) return;
     const dom = String(c.vehiculo_dominio||"").toUpperCase().replace(/\s/g,"");
     const periodo = String(c.fecha).slice(0,7), t = new Date(c.fecha).getTime();
     const k = dom + "|" + periodo;
@@ -508,6 +516,7 @@ const MARGEN_YPF_PCT = 10;        // margen propio del km mensual del odómetro 
 const TOL_COMBUSTIBLE_PCT = 20;   // margen de la estimación por combustible
 const NOMBRE = { gv:"Informe GV", gps:"GPS", ypf:"odómetro YPF" };
 const ESTADO_ERROR = { gv:"Error Informe GV", gps:"Error GPS", ypf:"Error odómetro YPF" };
+const ESTADO_DESVIO = { gv:"Desvío Informe GV", gps:"Desvío GPS", ypf:"Desvío odómetro YPF" };
 const mediana = a => { const s = a.slice().sort((x,y)=>x-y), m = s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
 const listaNombres = ks => { const n = ks.map(k=>NOMBRE[k]); return n.length<2 ? (n[0]||"") : n.slice(0,-1).join(", ")+" y "+n[n.length-1]; };
 const litrosMes = r => r.litros_ypf>0 ? r.litros_ypf : (r.litros_gv>0 ? r.litros_gv : null);
@@ -515,7 +524,7 @@ const litrosMes = r => r.litros_ypf>0 ? r.litros_ypf : (r.litros_gv>0 ? r.litros
 function coinciden(a, b, ka, kb, t){
   if(a<MIN_KM_ACTIVIDAD && b<MIN_KM_ACTIVIDAD) return true;
   const margen = (ka==="ypf" || kb==="ypf") ? MARGEN_YPF_PCT/100 : 0;
-  return Math.abs(a-b) / Math.max((a+b)/2, 1) <= t + margen;
+  return Math.abs(a-b) <= MIN_DIF_KM || Math.abs(a-b) / Math.max((a+b)/2, 1) <= t + margen;
 }
 
 function consenso(fs, t, kmComb, conf){
@@ -613,22 +622,30 @@ function clasificar(r, tol, ctx={}){
     r.motivo=`El Informe GV registra ${fmt(litrosGv,1)} L y solo ${fmt(gv||0)} km${ref>0?`; la referencia indica ${refTxt}`:""}.`; return r;
   }
   if(ref>=MIN_KM_ACTIVIDAD && !gvCargado){
-    r.estado="Falta en Informe GV"; r.nivel="bad"; r.sev=4;
-    r.motivo=`La referencia indica ${refTxt} y el Informe GV no tiene el mes cargado.`; return r;
+    // Vehículos que nunca figuran en el Informe GV: no se controlan ahí, no es un faltante
+    if(state.conGv && !state.conGv.has(r.dominio)){
+      r.estado="No está en el Informe GV"; r.nivel="mute"; r.sev=0.3;
+      r.motivo=`El vehículo no figura en el Informe GV en ningún mes. Referencia: ${refTxt}.`; return r;
+    }
+    const grave = ref>=ERROR_MIN_KM;
+    r.estado="Falta en Informe GV"; r.nivel = grave ? "bad" : "warn"; r.sev = grave ? 4 : 1.6;
+    r.motivo=`La referencia indica ${refTxt} y el Informe GV no tiene el mes cargado.${grave?"":" Recorrido menor a "+fmt(ERROR_MIN_KM)+" km: a revisar."}`; return r;
   }
 
   if(r.errores.length===1){
     const k = r.errores[0], v = {gv, gps, ypf}[k], d = {gv:r.difGv, gps:r.difGps, ypf:r.difYpf}[k];
-    const grave = d===null || Math.abs(d)>50;
-    r.estado = ESTADO_ERROR[k];
-    r.nivel = k==="ypf" ? "warn" : (grave ? "bad" : "warn");
-    r.sev = {gv: grave?3.5:3, gps: grave?3.2:2.6, ypf:2}[k];
+    // Error: más del doble de la tolerancia y más de ERROR_MIN_KM. Si no, desvío a revisar.
+    const lim = (tol + (k==="ypf" ? MARGEN_YPF_PCT : 0)) * ERROR_FACTOR;
+    const grave = d===null || (Math.abs(d) > lim && Math.abs(v-ref) > ERROR_MIN_KM);
+    r.estado = grave ? ESTADO_ERROR[k] : ESTADO_DESVIO[k];
+    r.nivel = grave ? "bad" : "warn";
+    r.sev = grave ? {gv:3.5, gps:3.2, ypf:3}[k] : {gv:2.4, gps:2.2, ypf:2}[k];
     const respaldo = res.via==="combustible"
       ? `el combustible (${txtComb}) respalda al ${NOMBRE[res.base[0]]} con ${fmt(ref)} km`
       : `${listaNombres(res.base)} coinciden en ${fmt(ref)} km`;
     const extra = k==="gv" && ref<MIN_KM_ACTIVIDAD ? " El vehículo casi no se movió: posible mes copiado del anterior."
       : k==="gps" ? " Revisar el equipo GPS." : k==="ypf" ? " Posible odómetro mal tipeado en el surtidor." : "";
-    r.motivo = `${NOMBRE[k][0].toUpperCase()+NOMBRE[k].slice(1)} ${fmt(v)} km (${pct(d)}); ${respaldo}.${extra}`;
+    r.motivo = `${NOMBRE[k][0].toUpperCase()+NOMBRE[k].slice(1)} ${fmt(v)} km (${pct(d)}); ${respaldo}.${grave ? extra : ` Diferencia menor a ${fmt(lim)} % o a ${fmt(ERROR_MIN_KM)} km: a revisar.`}`;
     return r;
   }
   if(r.errores.length>1 || res.via==="historial" || res.via==="sin consenso"){
@@ -673,9 +690,10 @@ function clasificar(r, tol, ctx={}){
 function fuentesConError(r){
   if(r.excede) return [r.km_gv>MAX_KM_REGISTRO?"gv":null, r.km_gps>MAX_KM_REGISTRO?"gps":null].filter(Boolean);
   switch(r.estado){
-    case "Imposible": case "Litros sin km": case "Falta en Informe GV": case "Error Informe GV": return ["gv"];
-    case "Error GPS": case "GPS sin encendido": case "GPS atípico": return ["gps"];
-    case "Error odómetro YPF": return ["ypf"];
+    case "Imposible": case "Litros sin km": case "Falta en Informe GV": case "Error Informe GV": case "Desvío Informe GV": return ["gv"];
+    case "Error GPS": case "Desvío GPS": return ["gps"];
+    case "GPS sin encendido": case "GPS atípico": return r.difGps!==null && Math.abs(r.difGps) > state.f.tol ? ["gps"] : [];
+    case "Error odómetro YPF": case "Desvío odómetro YPF": return ["ypf"];
     case "Sin consenso": return r.errores.slice();
     default: return [];
   }
@@ -722,6 +740,7 @@ function preparar(raw){
     litros_ypf:n(d.litros_ypf), cargas_ypf:n(d.cargas_ypf), horas_motor:n(d.horas_motor),
     gps_atipico:!!d.gps_atipico, alerta:d.alerta
   }));
+  state.conGv = new Set(state.rows.filter(r=>r.km_gv>=MIN_KM_ACTIVIDAD).map(r=>r.dominio));
   state.zonas = [...new Set(state.rows.map(r=>r.zona))].sort();
   state.periodos = [...new Set(state.rows.map(r=>r.periodo))].sort();
   // Por defecto: el período en el que están disponibles las tres fuentes
@@ -812,7 +831,7 @@ function claseEstado(r){
   if(r.estado==="Sin consenso") return "t-sc";
   if(r.nivel==="ok") return "t-ok";
   if(r.nivel==="mute") return "t-mute";
-  if(r.estado==="GPS sin encendido" || r.estado==="GPS atípico") return "t-warn";
+  if(r.nivel==="warn") return "t-warn";
   const k = (r.fallan||[])[0];
   return k ? "t-"+k : (r.nivel==="bad" ? "t-sc" : "t-warn");
 }
@@ -921,21 +940,25 @@ function renderFuentes(){
   const meses = [...new Set(base.map(r=>r.periodo))].sort();
   const saltos = saltosEnFiltro();
   const est = e => base.filter(r=>r.estado===e).length;
-  const de = k => base.filter(r => (r.fallan||[]).includes(k));
+  const estBad = e => base.filter(r=>r.estado===e && r.nivel==="bad").length;
+  // Errores: el número grande. Desvíos menores: "a revisar", aparte.
+  const de = k => base.filter(r => (r.fallan||[]).includes(k) && r.nivel==="bad");
+  const rev = k => base.filter(r => (r.fallan||[]).includes(k) && r.nivel!=="bad").length;
   const sc = base.filter(r => r.estado==="Sin consenso");
   const def = {
-    gv: { filas: de("gv"), items: [
+    gv: { filas: de("gv"), rev: rev("gv"), items: [
       ["No coincide con el consenso", est("Error Informe GV") + est("Imposible")],
-      ["Mes sin cargar", est("Falta en Informe GV") + est("Litros sin km")],
-      ["Más de 15.000 km", base.filter(r=>r.km_gv>MAX_KM_REGISTRO).length]] },
-    gps: { filas: de("gps"), items: [
+      ["Mes sin cargar", estBad("Falta en Informe GV") + est("Litros sin km")],
+      ["Más de 15.000 km", base.filter(r=>r.km_gv>MAX_KM_REGISTRO).length],
+      ["No figura en el Informe GV (no cuenta)", est("No está en el Informe GV"), null, true]] },
+    gps: { filas: de("gps"), rev: rev("gps"), items: [
       ["No coincide con el consenso", est("Error GPS")],
-      ["Sin señal de encendido", est("GPS sin encendido")],
-      ["Marcado atípico", est("GPS atípico")],
-      ["Más de 15.000 km", base.filter(r=>r.km_gps>MAX_KM_REGISTRO).length]] },
-    ypf: { filas: de("ypf"), extra: state.ypfError ? 0 : saltos.length, items: [
+      ["Más de 15.000 km", base.filter(r=>r.km_gps>MAX_KM_REGISTRO).length],
+      ["Sin señal de encendido (equipo)", est("GPS sin encendido"), null, true],
+      ["Marcado atípico", est("GPS atípico"), null, true]] },
+    ypf: { filas: de("ypf"), rev: rev("ypf"), items: [
       ["No coincide con el consenso", est("Error odómetro YPF")],
-      [state.ypfError ? "Saltos de +15.000 km: sin datos" : "Salto de +15.000 km en el mes", state.ypfError ? "—" : saltos.length, "alertas"],
+      [state.ypfError ? "Lecturas con salto de +15.000 km: sin datos" : "Lecturas con salto de +15.000 km (no se usan)", state.ypfError ? "—" : saltos.length, "alertas", true],
       ["Cubre menos del 90 % (no participa)", base.filter(r=>r.km_ypf!==null && !(r.cobertura_ypf>=0.9)).length, null, true]] },
     sc: { filas: sc, items: [
       ["Resueltos por combustible", sc.filter(r=>r.errores.length>1).length],
@@ -943,13 +966,13 @@ function renderFuentes(){
       ["Sin forma de decidir", sc.filter(r=>r.via==="sin consenso").length]] }
   };
   const tarjeta = k => {
-    const d = def[k], total = d.filas.length + (d.extra||0);
-    const porMes = meses.map(m => d.filas.filter(r=>r.periodo===m).length + (k==="ypf" && d.extra ? saltos.filter(x=>x.periodo===m).length : 0));
+    const d = def[k], total = d.filas.length;
+    const porMes = meses.map(m => d.filas.filter(r=>r.periodo===m).length);
     const mx = Math.max(...porMes, 1);
     const tasa = k==="sc" ? "revisar a mano" : (comparables ? `${fmt(d.filas.length/comparables*100)} % de los meses` : "");
     return `<article class="fc fc-${k}">
       <div class="fch"><span class="sw"></span><b>${NOMBRE_FUENTE[k]}</b><span class="fct">${tasa}</span></div>
-      <div class="fcn"><span>${fmt(total)}</span>${k==="sc" ? (total===1?"mes":"meses") : (total===1?"mes con error":"meses con error")}</div>
+      <div class="fcn"><span>${fmt(total)}</span>${k==="sc" ? (total===1?"mes":"meses") : (total===1?"mes con error":"meses con error")}${d.rev ? `<em>+ ${fmt(d.rev)} a revisar</em>` : ""}</div>
       <div class="fcb" aria-hidden="true">${porMes.map((v,i)=>`<i style="height:${Math.max(v?4:2, v/mx*34).toFixed(0)}px" title="${mesLabel(meses[i])}: ${v}"></i>`).join("")}</div>
       <div class="fcm" aria-hidden="true"><span>${mesLabel(meses[0])}</span><span>${mesLabel(meses[meses.length-1])}</span></div>
       <ul>${d.items.map(([l,v,tab,info]) => `<li${info?' class="info"':""}><span>${l}</span>${tab && v ? `<button class="linkbtn" type="button" data-ir="${tab}">${fmt(v)}</button>` : `<b>${typeof v==="number"?fmt(v):v}</b>`}</li>`).join("")}</ul>
@@ -1086,14 +1109,18 @@ function celdaMatriz(r){
   if(!r) return { k:"nd", v:"", t:"Sin datos" };
   if(r.excede) return { k:"x", v:"15k+", t:"Más de 15.000 km" };
   switch(r.estado){
-    case "Sin consenso": return { k:"sc", v:"?", t:"Sin consenso" };
+    case "Sin consenso": return { k: r.nivel==="bad" ? "sc" : "sc rv", v:"?", t:"Sin consenso" };
     case "GPS sin encendido": return { k:"wn", v:"0h", t:"GPS sin encendido" };
     case "GPS atípico": return { k:"wn", v:"atíp.", t:"GPS atípico" };
     case "Imposible": return { k:"gv", v:"GV !", t:"Km imposibles para los litros" };
-    case "Falta en Informe GV": case "Litros sin km": return { k:"gv", v:"GV 0", t:r.estado };
+    case "Falta en Informe GV": case "Litros sin km": return { k: r.nivel==="bad" ? "gv" : "gv rv", v:"GV 0", t:r.estado };
     case "Error Informe GV": return { k:"gv", v:"GV "+(r.difGv===null?"":(r.difGv>0?"+":"−")+fmt(Math.min(Math.abs(r.difGv),999))), t:r.estado };
     case "Error GPS": return { k:"gps", v:"GPS", t:r.estado };
     case "Error odómetro YPF": return { k:"ypf", v:"YPF", t:r.estado };
+    case "Desvío Informe GV": return { k:"gv rv", v:"gv", t:r.estado+" (a revisar)" };
+    case "Desvío GPS": return { k:"gps rv", v:"gps", t:r.estado+" (a revisar)" };
+    case "Desvío odómetro YPF": return { k:"ypf rv", v:"ypf", t:r.estado+" (a revisar)" };
+    case "No está en el Informe GV": return { k:"ok", v:"·", t:r.estado };
     case "Coincide": return { k:"ok", v:"·", t:"Coinciden" };
     case "Sin actividad": return { k:"ok", v:"", t:"Sin actividad" };
     default: return { k:"nd", v:"", t:r.estado };
@@ -1108,16 +1135,16 @@ function renderMatriz(){
   const info = Object.keys(porDom).map(d => {
     const rows = Object.values(porDom[d]);
     const cnt = { gv:0, gps:0, ypf:0 };
-    rows.forEach(r => (r.fallan||[]).forEach(k => cnt[k]++));
-    const n = rows.filter(r => (r.fallan||[]).length || r.estado==="Sin consenso").length;
+    rows.forEach(r => { if(r.nivel==="bad") (r.fallan||[]).forEach(k => cnt[k]++); });
+    const n = rows.filter(r => r.nivel==="bad" && ((r.fallan||[]).length || r.estado==="Sin consenso")).length;
     const [peor, pn] = Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
     return { d, n, peor: pn ? peor : null, pn, modelo: rows.find(r=>r.modelo)?.modelo || "" };
   }).sort((a,b)=>b.n-a.n || a.d.localeCompare(b.d));
-  const tot = meses.map(m => rs.filter(r=>r.periodo===m && ((r.fallan||[]).length || r.estado==="Sin consenso")).length);
+  const tot = meses.map(m => rs.filter(r=>r.periodo===m && r.nivel==="bad" && ((r.fallan||[]).length || r.estado==="Sin consenso")).length);
   const ley = (k, v, t) => `<span><i class="mc ${k}">${v}</i>${t}</span>`;
   p.innerHTML = `
-  <div class="mley"><b>Cada celda dice qué fuente falla ese mes</b>
-    ${ley("ok","·","Coinciden")}${ley("gv","GV","Informe GV")}${ley("gps","GPS","GPS")}${ley("ypf","YPF","Odómetro")}${ley("x","15k+","Más de 15.000 km")}${ley("sc","?","Sin consenso")}${ley("wn","0h","GPS sin encendido")}${ley("nd","","Sin datos suficientes")}</div>
+  <div class="mley"><b>Cada celda dice qué fuente falla ese mes</b><span class="mute">Sigla en mayúsculas: error · en minúsculas: a revisar</span>
+    ${ley("ok","·","Coinciden")}${ley("gv","GV","Informe GV")}${ley("gps","GPS","GPS")}${ley("ypf","YPF","Odómetro")}${ley("x","15k+","Más de 15.000 km")}${ley("sc","?","Sin consenso")}${ley("gv rv","gv","Desvío menor, a revisar")}${ley("wn","0h","GPS sin encendido")}${ley("nd","","Sin datos suficientes")}</div>
   <div class="tablebox"><table class="matrix">
     <thead><tr><th class="rowh">Patente</th>${meses.map(m=>`<th>${mesLabel(m)}</th>`).join("")}<th class="peor">Fuente que más falla</th></tr></thead>
     <tbody>${info.map(v=>`<tr><td class="rowh">${esc(v.d)}<small>${esc(v.modelo)}${v.modelo?" · ":""}${v.n} de ${Object.keys(porDom[v.d]).length} con error</small></td>${meses.map(m=>{
@@ -1138,10 +1165,14 @@ const GRUPOS = [
   {e:"Falta en Informe GV", d:"El GPS o el odómetro registran recorrido y el Informe GV no tiene el mes. Se muestra el km de referencia.", v:r=>"ref. "+fmt(r.km_referencia)+" km", o:r=>r.km_referencia||0},
   {e:"Error Informe GV", d:"El GPS y el odómetro coinciden entre sí, o el combustible lo confirma, y el Informe GV no.", v:r=>pct(r.difGv), o:r=>Math.abs(r.difGv||0)},
   {e:"Error GPS", d:"El Informe GV y el odómetro coinciden entre sí, o el combustible lo confirma, y el GPS no: revisar el equipo.", v:r=>pct(r.difGps), o:r=>Math.abs(r.difGps||0)},
+  {e:"Desvío Informe GV", d:"El Informe GV se aparta de las otras fuentes más que la tolerancia, pero menos del doble o de 500 km. A revisar.", v:r=>pct(r.difGv), o:r=>Math.abs(r.difGv||0)},
+  {e:"Desvío GPS", d:"El GPS se aparta de las otras fuentes más que la tolerancia, pero menos del doble o de 500 km. A revisar.", v:r=>pct(r.difGps), o:r=>Math.abs(r.difGps||0)},
+  {e:"Desvío odómetro YPF", d:"El odómetro se aparta de las otras fuentes más que la tolerancia y su margen, pero menos del doble o de 500 km. A revisar.", v:r=>pct(r.difYpf), o:r=>Math.abs(r.difYpf||0)},
   {e:"Error odómetro YPF", d:"El Informe GV y el GPS coinciden y el odómetro de YPF no: odómetro mal tipeado en el surtidor.", v:r=>pct(r.difYpf), o:r=>Math.abs(r.difYpf||0)},
   {e:"Sin consenso", d:"Las fuentes no coinciden entre sí y no se puede decidir cuál falla, o fallan dos a la vez. Revisar a mano.", v:r=>r.kmComb?`comb. ${fmt(r.kmComb)} km`:"—", o:r=>r.sev},
   {e:"GPS sin encendido", d:"El GPS informa 0 horas de motor: no se usa en el consenso. Conviene revisar la instalación del equipo.", v:r=>fmt(r.km_gps)+" km", o:r=>r.km_referencia||0},
   {e:"GPS atípico", d:"Valores marcados como atípicos al importar el reporte GPS: no se usan en el consenso.", v:r=>pct(r.difGps), o:r=>Math.abs(r.difGps||0)},
+  {e:"No está en el Informe GV", d:"Vehículos con recorrido en GPS u odómetro que no figuran en el Informe GV en ningún mes. No se cuentan como faltantes.", v:r=>"ref. "+fmt(r.km_referencia)+" km", o:r=>r.km_referencia||0},
   {e:"Sin referencia", d:"Meses con km en el Informe GV que ninguna otra fuente puede confirmar. Se compara solo con el combustible.", v:r=>fmt(r.km_gv)+" km", o:r=>r.sev},
   {e:"Datos incompletos", d:"Meses sin km del Informe GV ni del GPS, donde el odómetro cubre solo parte del mes.", v:r=>fmt(r.km_ypf)+" km", o:r=>r.km_ypf||0}
 ];
@@ -1170,7 +1201,7 @@ function renderPorVehiculo(){
   base.forEach(r => {
     const d = (porDom[r.dominio] ||= { dom:r.dominio, modelo:r.modelo, zona:r.zona, n:0, e:{gv:0,gps:0,ypf:0}, sinEnc:0 });
     if(r.km_referencia===null && !(r.fallan||[]).length) return;
-    d.n++; (r.fallan||[]).forEach(k => d.e[k]++);
+    d.n++; if(r.nivel==="bad") (r.fallan||[]).forEach(k => d.e[k]++);
     if(r.estado==="GPS sin encendido") d.sinEnc++;
   });
   const lista = Object.values(porDom).filter(d=>d.n).map(d => {
@@ -1189,7 +1220,7 @@ function renderPorVehiculo(){
   const gpsRev = lista.filter(d => d.t("gps")>=25 || d.sinEnc).sort((a,b)=>b.e.gps-a.e.gps);
   p.innerHTML = `
   <div class="pvhead"><h2>¿En qué vehículos falla cada fuente?</h2>
-    <p>Porcentaje de meses en que cada fuente tuvo el error, sobre los meses con referencia. Separa un equipo GPS defectuoso de un error de carga en el Informe GV. Desde 25 % se resalta.</p></div>
+    <p>Porcentaje de meses en que cada fuente tuvo un error (no cuenta los desvíos a revisar), sobre los meses con referencia. Separa un equipo GPS defectuoso de un error de carga en el Informe GV. Desde 25 % se resalta.</p></div>
   <div class="pvgrid">
     <div class="tablebox"><table class="pv">
       <thead><tr><th>Patente</th><th>Zona</th><th class="num">Meses</th><th class="c-gv">Informe GV</th><th class="c-gps">GPS</th><th class="c-ypf">Odómetro</th><th>Acción sugerida</th></tr></thead>
