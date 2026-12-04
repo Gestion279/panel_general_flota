@@ -12,11 +12,13 @@ Es HTML y JavaScript puro, sin build, igual que `indicadores_gv` y `gps_resumen_
 
 ## Qué hace
 
-- **Vehículo y mes**: tabla con los km de las tres fuentes, el km de referencia por consenso, la diferencia porcentual de cada fuente contra esa referencia (en rojo si supera la tolerancia) y el motivo. Se ordena por gravedad.
-- **Matriz por vehículo**: patentes × meses coloreadas según el resultado, con los vehículos más problemáticos arriba.
-- **Desvíos por tipo**: los casos agrupados por tipo de problema.
-- **Detalle de vehículo** (clic en cualquier fila o celda): gráfico de las tres fuentes mes a mes y todas las cargas de YPF con su odómetro, marcando cuáles se usaron y cuáles se descartaron.
-- **Registros con más de 15.000 km**: aviso arriba de todo con el total de registros que superan ese máximo en cada base. En el Informe GV y el GPS se cuentan los meses con más de 15.000 km; en YPF, los meses en que la diferencia de odómetro entre la primera y la última carga del mes del mismo vehículo supera 15.000 km. Cada base tiene su detalle desplegable con la tabla donde corregir el dato. Esos registros no se modifican en Supabase: se muestran con su valor original y no se usan en los totales ni como referencia. El máximo se cambia en la constante `MAX_KM_REGISTRO` de `index.html`.
+- **¿Qué fuente falla?**: arriba de todo, una tarjeta por fuente (Informe GV, GPS, odómetro YPF) y otra para los meses sin consenso, con los meses con error, el desglose por tipo y la evolución mes a mes. "Ver estos meses" filtra la tabla por esa fuente. Debajo, los totales del período contra la referencia por consenso.
+- **Vehículo y mes**: tabla con los km de las tres fuentes, el km de referencia (y qué fuentes la respaldan), la diferencia de cada fuente contra la referencia y el diagnóstico. La diferencia de la fuente con error se resalta. Por defecto se ordena por km de referencia, de mayor a menor; cualquier columna se ordena con un clic.
+- **Matriz**: patentes × meses; cada celda dice qué fuente falla (GV, GPS, YPF, 15k+, ? sin consenso, 0h sin encendido) y los meses que coinciden quedan casi en blanco. Columna con la fuente que más falla por vehículo y totales por mes.
+- **Por tipo de error**: los casos agrupados por tipo, ordenados por magnitud, incluidos los saltos de odómetro de YPF de más de 15.000 km en el mes.
+- **Fuentes por vehículo**: porcentaje de meses en que cada fuente falla en cada patente, con una acción sugerida (revisar equipo GPS, controlar carga del Informe GV, revisar cargas en YPF), errores del Informe GV por zona y equipos GPS a revisar.
+- **Detalle de vehículo** (clic en cualquier fila o celda): el mes elegido con cada fuente contra la referencia y la franja de tolerancia, la confiabilidad de cada fuente, el gráfico mes a mes con la referencia (los valores fuera de escala se marcan aparte) y todas las cargas de YPF con su odómetro.
+- **Más de 15.000 km**: el Informe GV o el GPS con más de 15.000 km en un mes, y el odómetro de YPF cuando la diferencia entre la primera y la última carga del mes supera ese valor, se cuentan como error de esa fuente. No se modifican en Supabase ni se usan en los totales; la referencia de ese mes sale de las otras fuentes. El máximo se cambia en la constante `MAX_KM_REGISTRO` de `index.html`.
 - **Exportar CSV** con lo filtrado, listo para abrir en Excel (separador `;` y coma decimal).
 - **Uso en celular**: en pantallas chicas la tabla se convierte en tarjetas, los filtros se pliegan detrás del botón "Filtros" y el detalle de vehículo ocupa toda la pantalla.
 - **Instalable como app** en Android, iPhone y computadora, con ícono propio y ventana sin barra del navegador.
@@ -58,7 +60,7 @@ En el detalle de cada vehículo se ve la **confiabilidad de cada fuente**: en cu
 | Sin referencia | Hay km en el Informe GV pero ninguna otra fuente; solo se compara con el combustible. |
 | Coincide | Las fuentes válidas coinciden dentro de la tolerancia. |
 
-La tolerancia (15 % por defecto) se ajusta en pantalla.
+La tolerancia (15 % por defecto) se elige en pantalla entre 10, 15, 20 y 25 %.
 
 Al abrir, el período queda seleccionado en los meses en que están disponibles las tres fuentes. Un mes cuenta para una fuente si tiene datos de al menos la mitad de los vehículos que esa fuente informa en un mes típico, así no se toman meses con datos sueltos ni el mes en curso todavía incompleto. El rango se puede cambiar desde los filtros.
 

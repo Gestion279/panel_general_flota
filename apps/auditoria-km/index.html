@@ -22,9 +22,10 @@
 <style>
 :root{
   color-scheme: light;
-  --paper:#EEF1F3; --surface:#FFFFFF; --sunken:#E3E8EC;
-  --ink:#1E2A36; --ink-2:#4A5866; --ink-3:#7A8794; --rule:#CDD5DC;
-  --gv:#A8701A; --gps:#2D6CA8; --ypf:#17806A;
+  --paper:#EEF1F3; --surface:#FFFFFF; --sunken:#E3E8EC; --soft:#F4F6F8;
+  --ink:#1E2A36; --ink-2:#4A5866; --ink-3:#5F6B77; --rule:#D5DCE2;
+  --gv:#8F5C0F; --gps:#2D6CA8; --ypf:#13705C;
+  --gv-bg:#F7EEDD; --gps-bg:#E4EEF7; --ypf-bg:#E0F0EB;
   --bad:#B83A2B; --bad-bg:#F6E1DD; --warn:#9A6A00; --warn-bg:#F6ECD2;
   --ok:#3F7444; --ok-bg:#E2EEDF; --mute-bg:#E8ECEF;
   --focus:#2D6CA8;
@@ -33,18 +34,20 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme: dark;
-    --paper:#131A21; --surface:#1B242D; --sunken:#232E38;
-    --ink:#E4E9ED; --ink-2:#B3BEC8; --ink-3:#86939F; --rule:#33404C;
-    --gv:#D19A3A; --gps:#5B9BD5; --ypf:#34A88A;
+    --paper:#131A21; --surface:#1B242D; --sunken:#2A3642; --soft:#202A34;
+    --ink:#E4E9ED; --ink-2:#B3BEC8; --ink-3:#97A3AE; --rule:#33404C;
+    --gv:#D9A54A; --gps:#6AA6DD; --ypf:#3DB394;
+    --gv-bg:#3A2C14; --gps-bg:#1B2D40; --ypf-bg:#15332B;
     --bad:#E0715F; --bad-bg:#3A2420; --warn:#D9A93F; --warn-bg:#352C17;
     --ok:#7FB585; --ok-bg:#1F3022; --mute-bg:#232E38; --focus:#5B9BD5;
   }
 }
 :root[data-theme="dark"]{
   color-scheme: dark;
-  --paper:#131A21; --surface:#1B242D; --sunken:#232E38;
-  --ink:#E4E9ED; --ink-2:#B3BEC8; --ink-3:#86939F; --rule:#33404C;
-  --gv:#D19A3A; --gps:#5B9BD5; --ypf:#34A88A;
+  --paper:#131A21; --surface:#1B242D; --sunken:#2A3642; --soft:#202A34;
+  --ink:#E4E9ED; --ink-2:#B3BEC8; --ink-3:#97A3AE; --rule:#33404C;
+  --gv:#D9A54A; --gps:#6AA6DD; --ypf:#3DB394;
+  --gv-bg:#3A2C14; --gps-bg:#1B2D40; --ypf-bg:#15332B;
   --bad:#E0715F; --bad-bg:#3A2420; --warn:#D9A93F; --warn-bg:#352C17;
   --ok:#7FB585; --ok-bg:#1F3022; --mute-bg:#232E38; --focus:#5B9BD5;
 }
@@ -78,23 +81,6 @@ h1{margin:0;font-size:30px;font-weight:700;font-stretch:72%;letter-spacing:.2px;
 .btn.ghost{background:transparent;color:var(--ink)}
 .spacer{flex:1}
 
-/* Resumen: tres carriles */
-.summary{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;padding:18px 0 22px;border-bottom:1px solid var(--rule)}
-.lanes{display:flex;flex-direction:column;gap:10px}
-.lane{display:grid;grid-template-columns:150px 1fr 120px;align-items:center;gap:12px}
-.lane .name{font-size:13.5px;color:var(--ink-2)}
-.lane .name b{display:block;color:var(--ink);font-size:15px;font-weight:650}
-.lane .track{height:14px;background:var(--sunken);border-radius:2px;position:relative;overflow:hidden}
-.lane .bar{position:absolute;inset:0 auto 0 0;border-radius:2px;transition:width .5s ease}
-.lane .val{font-size:22px;font-weight:650;font-stretch:80%}
-.lane.gv .bar{background:var(--gv)} .lane.gps .bar{background:var(--gps)} .lane.ypf .bar{background:var(--ypf)}
-.lanes .note{font-size:12.5px;color:var(--ink-3);margin-top:2px;max-width:70ch}
-.counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-content:start}
-.count{border-left:3px solid var(--rule);padding:2px 0 2px 10px}
-.count b{display:block;font-size:26px;font-weight:650;font-stretch:80%;font-variant-numeric:tabular-nums}
-.count span{font-size:12.5px;color:var(--ink-2)}
-.count.bad{border-color:var(--bad)} .count.warn{border-color:var(--warn)} .count.ok{border-color:var(--ok)}
-
 /* Pestañas */
 .tabs{display:flex;gap:4px;padding-top:16px;border-bottom:1px solid var(--rule)}
 .tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;color:var(--ink-2);font-weight:600}
@@ -119,9 +105,6 @@ td.pat small{display:block;font-weight:400;color:var(--ink-3);font-size:11.5px}
 th.c-gv,td.c-gv{color:var(--gv)} th.c-gps,td.c-gps{color:var(--gps)} th.c-ypf,td.c-ypf{color:var(--ypf)}
 td.c-gv,td.c-gps,td.c-ypf{font-weight:600}
 td .cov{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
-.mini{width:120px;display:flex;flex-direction:column;gap:2px}
-.mini i{display:block;height:4px;border-radius:1px;min-width:1px}
-.mini i.gv{background:var(--gv)} .mini i.gps{background:var(--gps)} .mini i.ypf{background:var(--ypf)}
 .dif-bad{color:var(--bad);font-weight:650} .dif-ok{color:var(--ink-2)}
 .tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-weight:600;white-space:nowrap}
 .tag.bad{background:var(--bad-bg);color:var(--bad)}
@@ -130,18 +113,6 @@ td .cov{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
 .tag.mute{background:var(--mute-bg);color:var(--ink-2)}
 td.why{color:var(--ink-2);font-size:12.5px;max-width:320px}
 .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:10px 0;font-size:13px;color:var(--ink-2)}
-
-/* Matriz */
-.matrix td,.matrix th{padding:5px 6px;text-align:center;font-size:12px;border:1px solid var(--rule)}
-.matrix th{position:sticky;top:0;cursor:default}
-.matrix th.rowh,.matrix td.rowh{position:sticky;left:0;background:var(--surface);text-align:left;font-weight:650;z-index:1}
-.matrix td.cell{min-width:58px;font-variant-numeric:tabular-nums;cursor:pointer}
-.matrix td.cell.ok{background:var(--ok-bg);color:var(--ok)}
-.matrix td.cell.warn{background:var(--warn-bg);color:var(--warn)}
-.matrix td.cell.bad{background:var(--bad-bg);color:var(--bad);font-weight:650}
-.matrix td.cell.mute{color:var(--ink-3)}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:0 0 10px}
-.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px;background:var(--c)}
 
 /* Alertas */
 .alert-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
@@ -185,73 +156,165 @@ td.why{color:var(--ink-2);font-size:12.5px;max-width:320px}
 .hright{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .btn.install{height:34px}
 .btn:disabled{opacity:.4;cursor:default}
-.kmalert{padding:4px 0 18px;border-bottom:1px solid var(--rule)}
-.kmhead{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
-.kmhead b{display:block;font-size:16px}
-.kmhead span{color:var(--ink-2);font-size:13px}
-.kmicon{flex:0 0 26px;height:26px;border-radius:50%;display:inline-flex !important;align-items:center;justify-content:center;font-weight:800;background:var(--ok-bg);color:var(--ok) !important;font-size:14px !important}
-.kmhead.hay b{color:var(--bad)}
-.kmhead.hay .kmicon{background:var(--bad);color:#fff !important}
-.kmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
-.kmc{min-width:0;background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:4px}
-.kmc.gv{--c:var(--gv)} .kmc.gps{--c:var(--gps)} .kmc.ypf{--c:var(--ypf)}
-.kmsum{display:flex;align-items:center;gap:12px;padding:12px 14px;list-style:none}
-summary.kmsum{cursor:pointer}
-summary.kmsum::-webkit-details-marker{display:none}
-.kmn{font-size:30px;font-weight:700;font-stretch:80%;font-variant-numeric:tabular-nums;min-width:40px;line-height:1}
-.kmc.hay .kmn{color:var(--bad)}
-.kmc.cero .kmn{color:var(--ok)}
-.kmn.mute{color:var(--ink-3)}
-.kmt{font-size:12.5px;color:var(--ink-2);flex:1}
-.kmt b{display:block;color:var(--ink);font-size:14.5px}
-.kmver{font-size:12.5px;color:var(--gps);font-weight:600;white-space:nowrap}
-.kmver .t-ocultar{display:none}
-details[open] .kmver .t-ver{display:none}
-details[open] .kmver .t-ocultar{display:inline}
-.kmver::after{content:" ▾"} details[open] .kmver::after{content:" ▴"}
-.kmbody{border-top:1px solid var(--rule);padding:8px 14px 12px}
-.kmbody p{margin:0 0 8px;font-size:12.5px;color:var(--ink-2)}
-.kmbody code{font-size:12px;background:var(--sunken);padding:1px 4px;border-radius:3px}
-.kmlist{max-height:260px;overflow:auto}
-.kmlist table{font-size:12.5px}
-.kmlist th{cursor:default;padding:6px 8px}
-.kmlist td{padding:6px 8px}
-.kmlist td small{color:var(--ink-3);display:block;font-size:11px}
 .offline{background:var(--warn-bg);color:var(--warn);font-size:13.5px;padding:8px 20px;text-align:center}
 .fbar{display:contents}
 .fmore{display:contents}
 .btnFiltros{display:none}
 .sortbar{display:none}
 .cards{display:flex;flex-direction:column;gap:10px}
-.card{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--rule);border-radius:4px;padding:12px 14px;cursor:pointer}
-.card.bad{border-left-color:var(--bad)} .card.warn{border-left-color:var(--warn)} .card.ok{border-left-color:var(--ok)}
-.card .ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.card .ch b{font-size:17px}
-.card .ch .m{color:var(--ink-2);font-size:13.5px}
-.card .ch .tag{margin-left:auto}
-.card .sub{color:var(--ink-3);font-size:12.5px;margin-top:1px}
-.card .cv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 8px}
-.card .cv small{display:block;font-size:11.5px;color:var(--ink-2)}
-.card .cv b{display:block;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
-.card .cv .gv b{color:var(--gv)} .card .cv .gps b{color:var(--gps)} .card .cv .ypf b{color:var(--ypf)}
-.card .cv .cov{font-size:11px;color:var(--ink-3)}
-.card .mini{width:100%}
-.card .mini i{height:5px}
-.card p{margin:8px 0 0;font-size:13px;color:var(--ink-2)}
-.card .dif{font-weight:650}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--surface);border-radius:12px 12px 0 0;padding:20px 22px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px rgba(0,0,0,.2)}
 .sheet[hidden]{display:none}
 .sheet h2{margin:0 0 8px;font-size:20px;font-stretch:80%}
 .sheet p{color:var(--ink-2);margin:0 0 16px}
 #iosScrim{z-index:30}
-@media (max-width:900px){ .kmgrid{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:900px){
-  .summary{grid-template-columns:1fr}
-  .lane{grid-template-columns:110px 1fr 90px}
-  .lane .val{font-size:18px}
-  .vsum{grid-template-columns:1fr}
 }
+/* Filtros: tolerancia en botones */
+.seg{display:flex;height:36px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:0 12px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface);font-weight:650}
+
+/* ¿Qué fuente falla? */
+.fuentes{padding:6px 0 18px}
+.fhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.fhead h2{margin:0;font-size:18px;font-weight:650}
+.fhead span{font-size:13px;color:var(--ink-3)}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fc{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.fc-gv{--c:var(--gv)} .fc-gps{--c:var(--gps)} .fc-ypf{--c:var(--ypf)} .fc-sc{--c:var(--ink-3)}
+.fch{display:flex;align-items:center;gap:8px}
+.fch .sw{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.fch b{font-size:15px}
+.fct{margin-left:auto;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+.fcn{display:flex;align-items:baseline;gap:8px;font-size:13.5px;color:var(--ink-2)}
+.fcn span{font-size:38px;font-weight:700;font-stretch:78%;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.fcb{display:flex;align-items:flex-end;gap:3px;height:34px}
+.fcb i{flex:1;background:var(--c);border-radius:2px 2px 0 0;opacity:.85}
+.fcm{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-top:-6px}
+.fc ul{list-style:none;margin:0;padding:0;font-size:13.5px}
+.fc li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--rule)}
+.fc li span{color:var(--ink-2)}
+.fc li b{font-variant-numeric:tabular-nums}
+.fc li.info span,.fc li.info b{color:var(--ink-3);font-weight:400}
+.fc .linkbtn{font-size:13.5px;font-weight:650;text-decoration:none}
+.fc .ver{margin-top:auto;align-self:flex-start;font-size:13.5px}
+.fc .ver.mute{color:var(--ink-3)}
+.ftot{margin:12px 0 0;font-size:13px;color:var(--ink-2)}
+.c-gv{color:var(--gv)} .c-gps{color:var(--gps)} .c-ypf{color:var(--ypf)} .c-comb{color:var(--ink-2)}
+.chipf{display:inline-flex;gap:10px;align-items:center;margin-top:12px;padding:6px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--rule);font-size:13.5px}
+
+/* Tabla principal */
+table.main td.ref{font-weight:650}
+table.main th.sep,table.main td.sep{border-left:1px solid var(--rule)}
+td.zona{color:var(--ink-2)}
+.d-ok{color:var(--ink-3)} .d-na{color:var(--ink-3)}
+.d-warn{color:var(--warn);font-weight:650}
+.d-bad{background:var(--bad-bg);color:var(--bad);font-weight:700}
+td.why .tag{margin-right:4px}
+.tag.t-gv{background:var(--gv-bg);color:var(--gv)} .tag.t-gps{background:var(--gps-bg);color:var(--gps)} .tag.t-ypf{background:var(--ypf-bg);color:var(--ypf)}
+.tag.t-x{background:var(--gv);color:var(--surface)} .tag.t-sc{background:var(--bad-bg);color:var(--bad)} .tag.t-warn{background:var(--warn-bg);color:var(--warn)}
+.tag.t-ok{background:var(--soft);color:var(--ink-2);border:1px solid var(--rule)} .tag.t-mute{background:var(--mute-bg);color:var(--ink-2)}
+
+/* Matriz */
+.mley{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--ink-2);margin:0 0 12px}
+.mley b{color:var(--ink);font-weight:650}
+.mley span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mley .mc{min-width:38px;height:24px;font-style:normal}
+.matrix{font-size:12px}
+.matrix th{text-align:center;cursor:default;padding:8px 4px;background:var(--soft)}
+.matrix td{padding:3px;border-bottom:1px solid var(--soft);text-align:center}
+.matrix .rowh{position:sticky;left:0;background:var(--surface);text-align:left;padding:6px 14px;z-index:1;border-right:1px solid var(--rule);white-space:nowrap}
+.matrix th.rowh{background:var(--soft)}
+.matrix td.rowh{font-weight:650;font-size:13.5px}
+.matrix td.rowh small{display:block;font-weight:400;font-size:11.5px;color:var(--ink-3)}
+.matrix .peor{border-left:1px solid var(--rule);padding:3px 10px}
+.matrix tfoot th{border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.mc{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:52px;height:30px;border:0;border-radius:4px;font:inherit;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;padding:0 4px;font-style:normal;background:none;color:var(--ink)}
+.mc.ok{color:var(--ink-3);font-weight:400;background:none}
+.mc.nd{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,var(--sunken) 4px 6px)}
+.mc.gv{background:var(--gv-bg);color:var(--gv)} .mc.gps{background:var(--gps-bg);color:var(--gps)} .mc.ypf{background:var(--ypf-bg);color:var(--ypf)}
+.mc.x{background:var(--gv);color:var(--surface)} .mc.sc{background:var(--surface);color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)} .mc.wn{background:var(--warn-bg);color:var(--warn)}
+.mc:hover{outline:2px solid var(--focus);outline-offset:-2px}
+.nota{font-size:13px;color:var(--ink-3);margin:10px 0 0}
+
+/* Fuentes por vehículo */
+.pvhead h2{margin:0 0 4px;font-size:18px;font-weight:650}
+.pvhead p{margin:0 0 14px;font-size:13.5px;color:var(--ink-2);max-width:85ch}
+.pvgrid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.pvgrid>.tablebox{flex:999 1 720px;min-width:0}
+.pvside{flex:1 1 300px;display:flex;flex-direction:column;gap:14px}
+.pvside section{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.pvside h3{margin:0 0 4px;font-size:15px}
+.pvside p{margin:0 0 10px;font-size:13px;color:var(--ink-2)}
+.pvside ul{list-style:none;margin:0;padding:0;font-size:13.5px}
+.pvside li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--rule);cursor:pointer}
+.pvside li span{color:var(--ink-2)}
+.zrow{display:grid;grid-template-columns:96px 1fr 48px;gap:10px;align-items:center;font-size:13.5px;padding:3px 0}
+.zrow div,.pbar div,.crow div{height:9px;background:var(--soft);border-radius:3px;overflow:hidden}
+.zrow i,.pbar i,.crow i{display:block;height:100%;background:var(--ink-3)}
+.zrow i{background:var(--gv)} .zrow b{text-align:right;font-variant-numeric:tabular-nums}
+.pbar{display:flex;align-items:center;gap:8px;min-width:140px}
+.pbar div{flex:1}
+.pbar i.gv,.crow i.gv{background:var(--gv)} .pbar i.gps,.crow i.gps{background:var(--gps)} .pbar i.ypf,.crow i.ypf{background:var(--ypf)}
+.pbar span{width:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.pbar span.fuerte{color:var(--ink);font-weight:700}
+table.pv tbody tr{cursor:pointer}
+
+/* Detalle: mes elegido y confiabilidad */
+.mes{border:1px solid var(--rule);border-radius:8px;padding:14px 16px;margin-top:6px;display:flex;flex-direction:column;gap:9px}
+.mesh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mesh h3{margin:0;font-size:17px}
+.mes p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.mes .refline b{color:var(--ink)}
+.mes small{font-size:12px;color:var(--ink-3)}
+.mrow{display:grid;grid-template-columns:110px 1fr 80px 84px;gap:12px;align-items:center;font-size:13.5px}
+.mrow>span:first-child{font-weight:650}
+.mtrack{position:relative;height:14px;background:var(--soft);border-radius:3px}
+.mtrack .band{position:absolute;top:0;bottom:0;background:var(--sunken)}
+.mtrack .refl{position:absolute;top:-3px;bottom:-3px;left:calc(50% - 1px);width:2px;background:var(--ink)}
+.mtrack .mk{position:absolute;top:-4px;width:10px;height:22px;border-radius:3px}
+.mk.gv{background:var(--gv)} .mk.gps{background:var(--gps)} .mk.ypf{background:var(--ypf)} .mk.comb{background:var(--ink-3)}
+.mrow .dif{padding:2px 6px;border-radius:4px;text-align:right}
+.crow{display:grid;grid-template-columns:110px 1fr 190px;gap:12px;align-items:center;font-size:13.5px;margin:6px 0}
+.crow>span:first-child{font-weight:650}
+.crow>span:last-child{color:var(--ink-2)}
+.crow b{color:var(--ink)}
+.drawer tr.sel td{background:var(--soft)}
+.drawer tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--focus)}
+.drawer table.stack tbody tr{cursor:pointer}
+
+/* Celular: tarjetas */
+.cards{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;cursor:pointer}
+.card .ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card .ch b{font-size:17px}
+.card .ch .m{color:var(--ink-2);font-size:13.5px}
+.card .ch .tag{margin-left:auto}
+.card .sub{color:var(--ink-3);font-size:12.5px;margin-top:1px}
+.card .cv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 8px}
+.card .cv small{display:block;font-size:11.5px;font-weight:600}
+.card .cv .gv small{color:var(--gv)} .card .cv .gps small{color:var(--gps)} .card .cv .ypf small{color:var(--ypf)}
+.card .cv b{display:block;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .cv .dif{display:inline-block;font-size:12px;padding:1px 5px;border-radius:3px;font-variant-numeric:tabular-nums}
+.card .cv .cov{display:block;font-size:11px;color:var(--warn)}
+.card p{margin:0;padding-top:8px;border-top:1px solid var(--rule);font-size:13px;color:var(--ink-2)}
+.card p b{color:var(--ink)}
+@media (max-width:1100px){ .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:700px){
+  .fuentes{padding:4px 0 12px}
+  .fhead span{display:none}
+  .fgrid{gap:8px}
+  .fc{padding:10px 12px;gap:4px;border-radius:8px}
+  .fc .fcb,.fc .fcm,.fc ul,.fct{display:none}
+  .fch b{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+  .fcn{font-size:12px}
+  .fcn span{font-size:26px}
+  .fc .ver{font-size:12.5px}
+  .ftot{display:none}
+  .mley{gap:6px 12px;font-size:12px}
+  .mc{min-width:44px;height:30px;font-size:11.5px}
+  .pvside{flex-basis:100%}
   html,body{font-size:15px}
   .wrap{padding:0 14px}
   header.top{padding:calc(12px + env(safe-area-inset-top,0px)) 0 10px;position:sticky;top:0;z-index:10}
@@ -275,24 +338,9 @@ details[open] .kmver .t-ocultar{display:inline}
   .fmore.open{display:grid}
   .fmore .f select{width:100%;height:40px;min-width:0;font-size:16px}
   .fmore .f.zona,.fmore .f.tol,.fmore .btn{grid-column:1/-1}
-  .fmore .f input[type=range]{width:100%;height:30px}
+  .seg{width:100%} .seg button{flex:1}
   .fmore .chk{height:auto;min-height:40px}
   .fmore .spacer{display:none}
-
-  .summary{gap:16px;padding:12px 0 16px}
-  .kmgrid{grid-template-columns:minmax(0,1fr);gap:8px}
-  .kmsum{gap:10px}
-  .kmver{font-size:12px}
-  .kmsum{padding:10px 12px}
-  .kmn{font-size:24px}
-  .lane{grid-template-columns:78px 1fr auto;gap:8px}
-  .lane .name{font-size:12px} .lane .name b{font-size:14px}
-  .lane .track{height:10px}
-  .lane .val{font-size:17px}
-  .counts{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-  .count{padding-left:7px}
-  .count b{font-size:20px}
-  .count span{font-size:11px;line-height:1.25;display:block}
 
   .tabs{position:sticky;top:calc(52px + env(safe-area-inset-top,0px));z-index:9;background:var(--paper);overflow-x:auto;scrollbar-width:none;padding-top:6px}
   .tab{flex:1 0 auto;padding:10px 12px;font-size:14px}
@@ -303,7 +351,6 @@ details[open] .kmver .t-ocultar{display:inline}
   .pager span{flex-basis:100%;text-align:center;order:-1}
   .pager{flex-wrap:wrap}
 
-  .matrix td.cell{min-width:48px;font-size:11.5px}
   .alert-groups{grid-template-columns:1fr}
   .ag li{padding:9px 0}
 
@@ -312,9 +359,8 @@ details[open] .kmver .t-ocultar{display:inline}
   .drawer .close{top:calc(10px + env(safe-area-inset-top,0px));right:12px}
   .drawer h2{font-size:24px}
   .chartbox{height:220px}
-  .vsum{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .vsum b{font-size:17px}
-  .vsum span{font-size:11px}
+  .mrow{grid-template-columns:78px 1fr 62px 62px;gap:8px}
+  .crow{grid-template-columns:78px 1fr;row-gap:2px} .crow>span:last-child{grid-column:1/-1}
 
   table.stack thead{display:none}
   table.stack, table.stack tbody{display:block}
@@ -328,7 +374,7 @@ details[open] .kmver .t-ocultar{display:inline}
   table.loads td:first-child{grid-column:1/-1;white-space:normal;font-weight:600}
   .short{display:inline} .long{display:none}
 }
-@media (prefers-reduced-motion:reduce){ .lane .bar{transition:none} }
+
 </style>
 </head>
 <body>
@@ -378,8 +424,8 @@ const RELLENO = new Set([1234,12345,123456,123123,1515,2500,5000,10000,11111,999
 
 const state = {
   sb:null, rows:[], filtered:[], zonas:[], periodos:[],
-  f:{ desde:"", hasta:"", zona:"", q:"", tol:Number(CFG.TOLERANCIA_PCT)||15, soloDesvios:false, sinActividad:false },
-  sort:{ key:"severidad", dir:-1 }, ypfSaltos:[], ypfError:null, page:0, tab:"detalle", chart:null
+  f:{ desde:"", hasta:"", zona:"", q:"", tol:Number(CFG.TOLERANCIA_PCT)||15, soloDesvios:false, sinActividad:false, fuente:"" },
+  sort:{ key:"km_referencia", dir:-1 }, ypfSaltos:[], ypfError:null, page:0, tab:"detalle", chart:null
 };
 
 const $ = (s, r=document) => r.querySelector(s);
@@ -522,12 +568,7 @@ function clasificar(r, tol, ctx={}){
   if(gv  > MAX_KM_REGISTRO) excesos.push(`Informe GV ${fmt(gv)} km`);
   if(gps > MAX_KM_REGISTRO) excesos.push(`GPS ${fmt(gps)} km`);
   r.excede = excesos.length > 0;
-  if(r.excede){
-    r.estado = "Más de 15.000 km"; r.nivel = "bad"; r.sev = 6;
-    r.motivo = `${excesos.join(" y ")} en un mes. Supera el máximo de ${fmt(MAX_KM_REGISTRO)} km: es un error de carga y no se usa en los totales.`;
-    return r;
-  }
-  if(!actividad){ r.estado="Sin actividad"; r.nivel="mute"; r.motivo="Ninguna fuente registra recorrido."; r.sev=0; return r; }
+  if(!actividad && !r.excede){ r.estado="Sin actividad"; r.nivel="mute"; r.motivo="Ninguna fuente registra recorrido."; r.sev=0; return r; }
 
   // Estimación por combustible
   const L = litrosMes(r), kmL = ctx.kmL ? ctx.kmL(r) : null;
@@ -539,8 +580,8 @@ function clasificar(r, tol, ctx={}){
   const gvCargado = gv!==null && gv>=MIN_KM_ACTIVIDAD;
   const gpsSinEncendido = gps>0 && r.horas_motor===0;
   const fs = [];
-  if(gvCargado && !gvImposible) fs.push(["gv",gv]);
-  if(gps!==null && !gpsSinEncendido && !r.gps_atipico) fs.push(["gps",gps]);
+  if(gvCargado && !gvImposible && gv<=MAX_KM_REGISTRO) fs.push(["gv",gv]);
+  if(gps!==null && gps<=MAX_KM_REGISTRO && !gpsSinEncendido && !r.gps_atipico) fs.push(["gps",gps]);
   if(cubre && ypf!==null) fs.push(["ypf",ypf]);
 
   // 2–4) Consenso
@@ -555,6 +596,12 @@ function clasificar(r, tol, ctx={}){
   const dif = v => (ref>0 && v!==null) ? (v-ref)/ref*100 : null;
   r.difGv = dif(gv); r.difGps = dif(gps); r.difYpf = cubre ? dif(ypf) : null;
   const refTxt = ref===null ? "" : `${fmt(ref)} km (${r.fuenteRef})`;
+
+  if(r.excede){
+    r.estado = "Más de 15.000 km"; r.nivel = "bad"; r.sev = 6;
+    r.motivo = `${excesos.join(" y ")} en un mes: error de carga, no se usa en los totales.`;
+    return r;
+  }
 
   if(gvImposible){
     if(ref!==null && !r.evaluadas.includes("gv")){ r.evaluadas = [...r.evaluadas, "gv"]; r.errores = [...r.errores, "gv"]; }
@@ -618,8 +665,20 @@ function clasificar(r, tol, ctx={}){
     return r;
   }
   r.estado="Coincide"; r.nivel="ok"; r.sev=0.5;
-  r.motivo = `${r.fuenteRef[0].toUpperCase()+r.fuenteRef.slice(1)} coinciden en ${fmt(ref)} km dentro del ${tol} %.`;
+  r.motivo = `${r.fuenteRef[0].toUpperCase()+r.fuenteRef.slice(1)} coinciden dentro del ${tol} %.`;
   return r;
+}
+
+/* Fuentes a las que se atribuye el problema del mes (para contar y resaltar). */
+function fuentesConError(r){
+  if(r.excede) return [r.km_gv>MAX_KM_REGISTRO?"gv":null, r.km_gps>MAX_KM_REGISTRO?"gps":null].filter(Boolean);
+  switch(r.estado){
+    case "Imposible": case "Litros sin km": case "Falta en Informe GV": case "Error Informe GV": return ["gv"];
+    case "Error GPS": case "GPS sin encendido": case "GPS atípico": return ["gps"];
+    case "Error odómetro YPF": return ["ypf"];
+    case "Sin consenso": return r.errores.slice();
+    default: return [];
+  }
 }
 
 /* Km/L habitual: mediana de los meses en que al menos dos fuentes coincidieron.
@@ -711,6 +770,7 @@ function reclasificar(){
   const conf = calcularConfiabilidad();
   state.rows.forEach(r => clasificar(r, tol, { kmL, conf }));  // + fuente más confiable del vehículo
   state.conf = calcularConfiabilidad();
+  state.rows.forEach(r => { r.fallan = fuentesConError(r); });
   aplicarFiltros();
 }
 
@@ -720,12 +780,13 @@ function aplicarFiltros(){
     (!f.desde || r.periodo>=f.desde) && (!f.hasta || r.periodo<=f.hasta) &&
     (!f.zona || r.zona===f.zona) && (!q || r.dominio.includes(q)) &&
     (f.sinActividad || r.estado!=="Sin actividad") &&
-    (!f.soloDesvios || r.nivel==="bad" || r.nivel==="warn"));
+    (!f.soloDesvios || r.nivel==="bad" || r.nivel==="warn") &&
+    (!f.fuente || (f.fuente==="sc" ? r.estado==="Sin consenso" : (r.fallan||[]).includes(f.fuente))));
   ordenar(); state.page=0; render();
   const nb = $("#nFiltros");
   if(nb){
     const def = state.defaults || {};
-    const n = [f.desde!==def.desde || f.hasta!==def.hasta, !!f.zona, f.tol!==def.tol, f.soloDesvios, f.sinActividad].filter(Boolean).length;
+    const n = [f.desde!==def.desde || f.hasta!==def.hasta, !!f.zona, f.tol!==def.tol, f.soloDesvios, f.sinActividad, !!f.fuente].filter(Boolean).length;
     nb.textContent = n; nb.hidden = !n;
   }
 }
@@ -743,6 +804,27 @@ function ordenar(){
 }
 
 /* ===================== Render ===================== */
+const CORTO = { gv:"GV", gps:"GPS", ypf:"odómetro" };
+const SIGLA = { gv:"GV", gps:"GPS", ypf:"YPF" };
+// Clase de la etiqueta de diagnóstico según el estado y la fuente que falla
+function claseEstado(r){
+  if(r.excede) return "t-x";
+  if(r.estado==="Sin consenso") return "t-sc";
+  if(r.nivel==="ok") return "t-ok";
+  if(r.nivel==="mute") return "t-mute";
+  if(r.estado==="GPS sin encendido" || r.estado==="GPS atípico") return "t-warn";
+  const k = (r.fallan||[])[0];
+  return k ? "t-"+k : (r.nivel==="bad" ? "t-sc" : "t-warn");
+}
+function viaTxt(r){
+  if(r.km_referencia===null) return "";
+  if(r.via==="combustible") return "por combustible";
+  if(r.via==="historial") return "fuente más confiable";
+  if(r.base.length===3) return "las tres";
+  return r.base.map(k=>CORTO[k]).join(" y ");
+}
+const tagEstado = r => `<span class="tag ${claseEstado(r)}">${esc(r.estado)}</span>`;
+
 function render(){
   const app = $("#app");
   if(!state.rows.length){
@@ -750,13 +832,15 @@ function render(){
     return;
   }
   if(!$("#filters")) armarEsqueleto();
-  renderAlertaKm();
-  renderResumen();
+  renderFuentes();
+  renderChipFuente();
   if(state.tab==="detalle") renderTabla();
   if(state.tab==="matriz") renderMatriz();
   if(state.tab==="alertas") renderAlertas();
+  if(state.tab==="fuentes") renderPorVehiculo();
 }
 
+const TOLS = [10,15,20,25];
 function armarEsqueleto(){
   const opts = (arr, sel, fn=x=>x) => arr.map(v=>`<option value="${esc(v)}"${v===sel?" selected":""}>${esc(fn(v))}</option>`).join("");
   $("#app").innerHTML = `
@@ -769,29 +853,35 @@ function armarEsqueleto(){
       <label class="f">Desde<select id="fDesde">${opts(state.periodos, state.f.desde, mesLabel)}</select></label>
       <label class="f">Hasta<select id="fHasta">${opts(state.periodos, state.f.hasta, mesLabel)}</select></label>
       <label class="f zona">Zona<select id="fZona"><option value="">Todas</option>${opts(state.zonas, state.f.zona)}</select></label>
-      <label class="f tol">Tolerancia: <output id="tolOut">${state.f.tol} %</output><input id="fTol" type="range" min="5" max="40" step="1" value="${state.f.tol}"></label>
-      <label class="chk"><input id="fDesv" type="checkbox"> Solo desvíos</label>
+      <div class="f tol"><span id="tolLbl">Tolerancia</span><div class="seg" role="group" aria-labelledby="tolLbl">${TOLS.map(t=>`<button type="button" data-tol="${t}" aria-pressed="${t===state.f.tol}">${t} %</button>`).join("")}</div></div>
+      <label class="chk"><input id="fDesv" type="checkbox"> Solo meses con error</label>
       <label class="chk"><input id="fAct" type="checkbox"> Meses sin actividad</label>
       <span class="spacer"></span>
       <button class="btn ghost" id="btnCsv" type="button">Exportar CSV</button>
     </div>
   </section>
-  <section class="kmalert" id="kmalert" aria-label="Registros con más de 15.000 km"></section>
-  <section class="summary" id="summary" aria-label="Resumen"></section>
+  <section class="fuentes" id="fuentes" aria-labelledby="fTit"></section>
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="detalle" aria-selected="true"><span class="long">Vehículo y mes</span><span class="short">Lista</span></button>
-    <button class="tab" role="tab" data-tab="matriz" aria-selected="false"><span class="long">Matriz por vehículo</span><span class="short">Matriz</span></button>
-    <button class="tab" role="tab" data-tab="alertas" aria-selected="false"><span class="long">Desvíos por tipo</span><span class="short">Por tipo</span></button>
+    <button class="tab" role="tab" data-tab="matriz" aria-selected="false">Matriz</button>
+    <button class="tab" role="tab" data-tab="alertas" aria-selected="false"><span class="long">Por tipo de error</span><span class="short">Por tipo</span></button>
+    <button class="tab" role="tab" data-tab="fuentes" aria-selected="false"><span class="long">Fuentes por vehículo</span><span class="short">Fuentes</span></button>
   </nav>
+  <div id="chipFuente"></div>
   <section class="panel" id="p-detalle"></section>
   <section class="panel" id="p-matriz" hidden></section>
-  <section class="panel" id="p-alertas" hidden></section>`;
+  <section class="panel" id="p-alertas" hidden></section>
+  <section class="panel" id="p-fuentes" hidden></section>`;
 
   $("#fDesde").onchange = e => { state.f.desde=e.target.value; aplicarFiltros(); };
   $("#fHasta").onchange = e => { state.f.hasta=e.target.value; aplicarFiltros(); };
   $("#fZona").onchange  = e => { state.f.zona=e.target.value; aplicarFiltros(); };
   let tq; $("#fQ").oninput = e => { clearTimeout(tq); tq=setTimeout(()=>{ state.f.q=e.target.value; aplicarFiltros(); },200); };
-  $("#fTol").oninput = e => { state.f.tol=+e.target.value; $("#tolOut").textContent=state.f.tol+" %"; reclasificar(); };
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+    state.f.tol = +b.dataset.tol;
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x===b));
+    reclasificar();
+  });
   $("#fDesv").onchange = e => { state.f.soloDesvios=e.target.checked; aplicarFiltros(); };
   $("#fAct").onchange  = e => { state.f.sinActividad=e.target.checked; aplicarFiltros(); };
   $("#btnCsv").onclick = exportarCsv;
@@ -799,118 +889,130 @@ function armarEsqueleto(){
     const open = $("#fmore").classList.toggle("open");
     $("#btnFiltros").setAttribute("aria-expanded", open);
   };
-  document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
-    state.tab=b.dataset.tab;
-    document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected", x===b));
-    document.querySelectorAll(".panel").forEach(p=>p.hidden = p.id!=="p-"+state.tab);
-    render();
-  });
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => irA(b.dataset.tab));
+}
+function irA(tab){
+  state.tab = tab;
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected", x.dataset.tab===tab));
+  document.querySelectorAll(".panel").forEach(p=>p.hidden = p.id!=="p-"+tab);
+  render();
 }
 
-/* ===================== Alerta: registros con más de 15.000 km ===================== */
-function renderAlertaKm(){
-  const box = $("#kmalert"); if(!box) return;
+/* Filas de la selección sin los filtros de "solo con error" ni de fuente (para contar) */
+function filasBase(){
+  const f = state.f, q = f.q.trim().toUpperCase().replace(/\s/g,"");
+  return state.rows.filter(r => (!f.desde || r.periodo>=f.desde) && (!f.hasta || r.periodo<=f.hasta) &&
+    (!f.zona || r.zona===f.zona) && (!q || r.dominio.includes(q)));
+}
+function saltosEnFiltro(){
   const f = state.f, q = f.q.trim().toUpperCase().replace(/\s/g,"");
   const zonaDe = {}; state.rows.forEach(r => { if(r.zona && r.zona!=="Sin zona") zonaDe[r.dominio] = r.zona; });
-  const enFiltro = (dom, per) => (!f.desde || per>=f.desde) && (!f.hasta || per<=f.hasta) &&
-    (!f.zona || (zonaDe[dom]||"Sin zona")===f.zona) && (!q || dom.includes(q));
-  const base = state.rows.filter(r => enFiltro(r.dominio, r.periodo));
-  const gv  = base.filter(r => r.km_gv  > MAX_KM_REGISTRO).sort((a,b)=>b.km_gv-a.km_gv);
-  const gps = base.filter(r => r.km_gps > MAX_KM_REGISTRO).sort((a,b)=>b.km_gps-a.km_gps);
-  const ypf = state.ypfSaltos.filter(x => enFiltro(x.dominio, x.periodo)).sort((a,b)=>b.km-a.km);
-  const total = gv.length + gps.length + (state.ypfError ? 0 : ypf.length);
-  const fecha = d => { const x = new Date(d); return isNaN(x) ? esc(d) : x.toLocaleDateString("es-AR"); };
+  return state.ypfSaltos.filter(x => (!f.desde || x.periodo>=f.desde) && (!f.hasta || x.periodo<=f.hasta) &&
+    (!f.zona || (zonaDe[x.dominio]||"Sin zona")===f.zona) && (!q || x.dominio.includes(q)));
+}
 
-  const tarjeta = (cls, nombre, que, lista, tabla, origen, error) => {
-    const nn = lista.length;
-    if(error) return `<div class="kmc ${cls}"><div class="kmsum"><span class="kmn mute">—</span><span class="kmt"><b>${nombre}</b>No se pudieron leer los datos: ${esc(error)}</span></div></div>`;
-    if(!nn) return `<div class="kmc ${cls} cero"><div class="kmsum"><span class="kmn">0</span><span class="kmt"><b>${nombre}</b>Ningún registro supera ${fmt(MAX_KM_REGISTRO)} km ${que}.</span></div></div>`;
-    return `<details class="kmc ${cls} hay">
-      <summary class="kmsum"><span class="kmn">${fmt(nn)}</span><span class="kmt"><b>${nombre}</b>${nn===1?"registro supera":"registros superan"} ${fmt(MAX_KM_REGISTRO)} km ${que}.</span>
-        <span class="kmver"><span class="t-ver">Ver detalle</span><span class="t-ocultar">Ocultar</span></span></summary>
-      <div class="kmbody"><p>${origen}</p><div class="kmlist">${tabla}</div></div>
-    </details>`;
+/* ===================== ¿Qué fuente falla? ===================== */
+const NOMBRE_FUENTE = { gv:"Informe GV", gps:"GPS", ypf:"Odómetro YPF", sc:"Sin consenso" };
+function renderFuentes(){
+  const box = $("#fuentes"); if(!box) return;
+  const base = filasBase();
+  const activos = base.filter(r => r.estado!=="Sin actividad");
+  const comparables = activos.filter(r => r.km_referencia!==null).length;
+  const meses = [...new Set(base.map(r=>r.periodo))].sort();
+  const saltos = saltosEnFiltro();
+  const est = e => base.filter(r=>r.estado===e).length;
+  const de = k => base.filter(r => (r.fallan||[]).includes(k));
+  const sc = base.filter(r => r.estado==="Sin consenso");
+  const def = {
+    gv: { filas: de("gv"), items: [
+      ["No coincide con el consenso", est("Error Informe GV") + est("Imposible")],
+      ["Mes sin cargar", est("Falta en Informe GV") + est("Litros sin km")],
+      ["Más de 15.000 km", base.filter(r=>r.km_gv>MAX_KM_REGISTRO).length]] },
+    gps: { filas: de("gps"), items: [
+      ["No coincide con el consenso", est("Error GPS")],
+      ["Sin señal de encendido", est("GPS sin encendido")],
+      ["Marcado atípico", est("GPS atípico")],
+      ["Más de 15.000 km", base.filter(r=>r.km_gps>MAX_KM_REGISTRO).length]] },
+    ypf: { filas: de("ypf"), extra: state.ypfError ? 0 : saltos.length, items: [
+      ["No coincide con el consenso", est("Error odómetro YPF")],
+      [state.ypfError ? "Saltos de +15.000 km: sin datos" : "Salto de +15.000 km en el mes", state.ypfError ? "—" : saltos.length, "alertas"],
+      ["Cubre menos del 90 % (no participa)", base.filter(r=>r.km_ypf!==null && !(r.cobertura_ypf>=0.9)).length, null, true]] },
+    sc: { filas: sc, items: [
+      ["Resueltos por combustible", sc.filter(r=>r.errores.length>1).length],
+      ["Por la fuente más confiable", sc.filter(r=>r.via==="historial").length],
+      ["Sin forma de decidir", sc.filter(r=>r.via==="sin consenso").length]] }
   };
-  const fila = (dom, per, celdas) => `<tr data-d="${esc(dom)}" data-m="${per}" tabindex="0">${celdas}</tr>`;
-
-  const tGv = `<table><thead><tr><th>Patente</th><th>Mes</th><th class="num">Km cargados</th><th class="num">Litros</th></tr></thead><tbody>${
-    gv.map(r=>fila(r.dominio, r.periodo, `<td class="pat">${esc(r.dominio)}</td><td>${mesLabel(r.periodo)}</td><td class="num dif-bad">${fmt(r.km_gv)}</td><td class="num">${fmt(r.litros_gv,1)}</td>`)).join("")}</tbody></table>`;
-  const tGps = `<table><thead><tr><th>Patente</th><th>Mes</th><th class="num">Km informados</th><th class="num">Horas motor</th></tr></thead><tbody>${
-    gps.map(r=>fila(r.dominio, r.periodo, `<td class="pat">${esc(r.dominio)}</td><td>${mesLabel(r.periodo)}</td><td class="num dif-bad">${fmt(r.km_gps)}</td><td class="num">${fmt(r.horas_motor,1)}</td>`)).join("")}</tbody></table>`;
-  const tYpf = `<table><thead><tr><th>Patente</th><th>Mes</th><th class="num">Km en el mes</th><th class="num">Odómetro primera → última carga</th></tr></thead><tbody>${
-    ypf.map(x=>fila(x.dominio, x.periodo, `<td class="pat">${esc(x.dominio)}</td><td>${mesLabel(x.periodo)}</td><td class="num dif-bad">${fmt(x.km)}</td><td class="num">${x.primera.toLocaleString("es-AR")} → ${x.ultima.toLocaleString("es-AR")}<small>${fecha(x.fechaPrimera)} → ${fecha(x.fechaUltima)} · ${fmt(x.cargas)} cargas</small></td>`)).join("")}</tbody></table>`;
-
+  const tarjeta = k => {
+    const d = def[k], total = d.filas.length + (d.extra||0);
+    const porMes = meses.map(m => d.filas.filter(r=>r.periodo===m).length + (k==="ypf" && d.extra ? saltos.filter(x=>x.periodo===m).length : 0));
+    const mx = Math.max(...porMes, 1);
+    const tasa = k==="sc" ? "revisar a mano" : (comparables ? `${fmt(d.filas.length/comparables*100)} % de los meses` : "");
+    return `<article class="fc fc-${k}">
+      <div class="fch"><span class="sw"></span><b>${NOMBRE_FUENTE[k]}</b><span class="fct">${tasa}</span></div>
+      <div class="fcn"><span>${fmt(total)}</span>${k==="sc" ? (total===1?"mes":"meses") : (total===1?"mes con error":"meses con error")}</div>
+      <div class="fcb" aria-hidden="true">${porMes.map((v,i)=>`<i style="height:${Math.max(v?4:2, v/mx*34).toFixed(0)}px" title="${mesLabel(meses[i])}: ${v}"></i>`).join("")}</div>
+      <div class="fcm" aria-hidden="true"><span>${mesLabel(meses[0])}</span><span>${mesLabel(meses[meses.length-1])}</span></div>
+      <ul>${d.items.map(([l,v,tab,info]) => `<li${info?' class="info"':""}><span>${l}</span>${tab && v ? `<button class="linkbtn" type="button" data-ir="${tab}">${fmt(v)}</button>` : `<b>${typeof v==="number"?fmt(v):v}</b>`}</li>`).join("")}</ul>
+      ${d.filas.length ? `<button class="linkbtn ver" type="button" data-fuente="${k}">Ver estos meses →</button>` : `<span class="ver mute">Sin meses con error</span>`}
+    </article>`;
+  };
+  const comp = base.filter(r => !r.excede && r.km_gv!==null && r.km_gps!==null && r.km_ypf!==null && r.cobertura_ypf>=0.9 && r.km_referencia!==null);
+  const sum = k => comp.reduce((t,r)=>t+(r[k]||0),0), tRef = sum("km_referencia");
+  const dif = k => pct(tRef ? (sum(k)-tRef)/tRef*100 : null);
   box.innerHTML = `
-    <div class="kmhead ${total?"hay":""}">
-      <span class="kmicon" aria-hidden="true">${total?"!":"✓"}</span>
-      <div><b>${total ? `${fmt(total)} ${total===1?"registro":"registros"} con más de ${fmt(MAX_KM_REGISTRO)} km` : `Sin registros con más de ${fmt(MAX_KM_REGISTRO)} km`}</b>
-      <span>Ningún vehículo de la flota recorre esa distancia en un mes: son errores de carga a corregir en el origen. Se muestran con su valor original y no se usan en los totales.</span></div>
-    </div>
-    <div class="kmgrid">
-      ${tarjeta("gv","Informe GV","en un mes", gv, tGv, "Corregir el km del mes en el Informe GV (tabla <code>gv_indicadores_mensuales</code>).")}
-      ${tarjeta("gps","GPS","en un mes", gps, tGps, "Corregir la distancia en el reporte del GPS (tabla <code>gps_reportes</code>).")}
-      ${tarjeta("ypf","Odómetro YPF","entre la primera y la última carga del mes", ypf, tYpf, "Odómetro mal tipeado en el surtidor (tabla <code>ypf_consumos</code>). Estas lecturas no se usan para calcular km.", state.ypfError)}
-    </div>`;
-  box.querySelectorAll("tr[data-d]").forEach(tr => {
-    const open = () => abrirVehiculo(tr.dataset.d, tr.dataset.m);
-    tr.onclick = open; tr.onkeydown = e => { if(e.key==="Enter") open(); };
+    <div class="fhead"><h2 id="fTit">¿Qué fuente falla?</h2>
+      <span>${fmt(activos.length)} vehículos-mes con actividad · ${fmt(comparables)} con referencia${state.comun && state.f.desde===state.comun.desde && state.f.hasta===state.comun.hasta ? ` · período con las tres fuentes: ${mesLabel(state.comun.desde)} a ${mesLabel(state.comun.hasta)}` : ""}</span></div>
+    <div class="fgrid">${["gv","gps","ypf","sc"].map(tarjeta).join("")}</div>
+    ${comp.length ? `<p class="ftot">Totales de los ${fmt(comp.length)} meses con las tres fuentes completas, contra la referencia por consenso (${fmt(tRef)} km): <b class="c-gv">Informe GV ${dif("km_gv")}</b> · <b class="c-gps">GPS ${dif("km_gps")}</b> · <b class="c-ypf">Odómetro ${dif("km_ypf")}</b></p>` : ""}`;
+  box.querySelectorAll("[data-fuente]").forEach(b => b.onclick = () => {
+    state.f.fuente = b.dataset.fuente; aplicarFiltros(); irA("detalle");
+    $("#p-detalle").scrollIntoView({block:"start", behavior:"smooth"});
   });
+  box.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { irA(b.dataset.ir); $("#p-"+b.dataset.ir).scrollIntoView({block:"start", behavior:"smooth"}); });
+}
+function renderChipFuente(){
+  const box = $("#chipFuente"); if(!box) return;
+  const k = state.f.fuente;
+  box.innerHTML = k ? `<div class="chipf">Mostrando: ${k==="sc" ? "meses sin consenso" : `meses con error de ${NOMBRE_FUENTE[k]}`} <button class="linkbtn" type="button" id="chipX">Quitar filtro</button></div>` : "";
+  if(k) $("#chipX").onclick = () => { state.f.fuente = ""; aplicarFiltros(); };
 }
 
-function renderResumen(){
-  const rs = state.filtered;
-  // Totales comparables: solo meses donde las tres fuentes tienen dato (YPF con cobertura completa)
-  const comp = rs.filter(r => !r.excede && r.km_gv!==null && r.km_gps!==null && r.km_ypf!==null && r.cobertura_ypf>=0.9 && r.km_referencia!==null);
-  const tGv = comp.reduce((s,r)=>s+(r.km_gv||0),0), tGps = comp.reduce((s,r)=>s+(r.km_gps||0),0), tYpf = comp.reduce((s,r)=>s+(r.km_ypf||0),0);
-  const tRef = comp.reduce((s,r)=>s+(r.km_referencia||0),0);
-  const mx = Math.max(tGv,tGps,tYpf,1);
-  const cnt = k => rs.filter(r=>r.nivel===k).length;
-  const lane = (cls, nombre, sub, v) => `<div class="lane ${cls}"><div class="name"><b>${nombre}</b>${sub}</div><div class="track"><div class="bar" style="width:${(v/mx*100).toFixed(1)}%"></div></div><div class="val num">${fmt(v)}</div></div>`;
-  $("#summary").innerHTML = `
-    <div class="lanes">
-      ${lane("gv",'<span class="long">Informe GV</span><span class="short">Informe GV</span>','<span class="long">Km recorridos</span>', tGv)}
-      ${lane("gps","GPS",'<span class="long">Distancia</span>', tGps)}
-      ${lane("ypf",'<span class="long">Odómetro YPF</span><span class="short">Odómetro</span>','<span class="long">Diferencia entre cargas</span>', tYpf)}
-      <p class="note">${state.comun && state.f.desde===state.comun.desde && state.f.hasta===state.comun.hasta ? `Período con datos de las tres fuentes: ${mesLabel(state.comun.desde)} a ${mesLabel(state.comun.hasta)}. ` : ""}${comp.length ? `Km totales de los ${fmt(comp.length)} vehículos-mes que tienen las tres fuentes completas. Contra la referencia por consenso: Informe GV ${pct(tRef?(tGv-tRef)/tRef*100:null)}, GPS ${pct(tRef?(tGps-tRef)/tRef*100:null)} y odómetro ${pct(tRef?(tYpf-tRef)/tRef*100:null)}.` : "En la selección no hay meses con las tres fuentes completas para comparar totales."}</p>
-    </div>
-    <div class="counts">
-      <div class="count"><b>${fmt(rs.length)}</b><span>Vehículos-mes en la selección</span></div>
-      <div class="count bad"><b>${fmt(cnt("bad"))}</b><span>Errores a corregir</span></div>
-      <div class="count warn"><b>${fmt(cnt("warn"))}</b><span>Desvíos a revisar</span></div>
-      <div class="count ok"><b>${fmt(cnt("ok"))}</b><span>Coinciden dentro del ${state.f.tol} %</span></div>
-    </div>`;
-}
-
-function miniBars(r){
-  const mx = Math.max(r.km_gv||0, r.km_gps||0, r.km_ypf||0, 1);
-  const w = v => v>0 ? Math.max(v/mx*100,1).toFixed(1)+"%" : "0";
-  return `<div class="mini" aria-hidden="true"><i class="gv" style="width:${w(r.km_gv)}"></i><i class="gps" style="width:${w(r.km_gps)}"></i><i class="ypf" style="width:${w(r.km_ypf)}${r.cobertura_ypf<0.9?";opacity:.35":""}"></i></div>`;
-}
-
+/* ===================== Vehículo y mes ===================== */
 const MQ = window.matchMedia("(max-width: 700px)");
 const esCelular = () => MQ.matches;
 MQ.addEventListener ? MQ.addEventListener("change", () => state.rows.length && render()) : MQ.addListener(() => state.rows.length && render());
 
 const ORDENES = [
-  ["severidad",-1,"Gravedad"], ["difGv",-1,"Mayor diferencia"], ["periodo",-1,"Mes más reciente"],
-  ["dominio",1,"Patente"], ["km_gv",-1,"Más km en Informe GV"]
+  ["km_referencia",-1,"Más km de referencia"], ["severidad",-1,"Gravedad"], ["difGv",-1,"Mayor diferencia del Informe GV"],
+  ["periodo",-1,"Mes más reciente"], ["dominio",1,"Patente"]
 ];
+// Diferencia de una fuente contra la referencia: resaltada si esa fuente es la que falla
+function difClase(r, k, tol){
+  const d = {gv:r.difGv, gps:r.difGps, ypf:r.difYpf}[k];
+  if(d===null) return "d-na";
+  if((r.fallan||[]).includes(k)) return "d-bad";
+  return Math.abs(d) > tol ? "d-warn" : "d-ok";
+}
+function difTxt(r, k){
+  const d = {gv:r.difGv, gps:r.difGps, ypf:r.difYpf}[k];
+  if(k==="gps" && r.km_gps>0 && r.horas_motor===0 && d===null) return "sin señal";
+  return pct(d);
+}
+const tolDe = k => state.f.tol + (k==="ypf" ? MARGEN_YPF_PCT : 0);
+const cobTxt = r => r.km_ypf!==null && !(r.cobertura_ypf>=0.9) ? `<span class="cov">cubre ${fmt((r.cobertura_ypf||0)*100)} %</span>` : "";
+
 function renderTarjetas(p, rs, slice, pages){
   const sel = ORDENES.findIndex(o=>o[0]===state.sort.key && o[1]===state.sort.dir);
+  const col = (r, k, nombre) => `<div class="${k}"><small>${nombre}</small><b>${fmt({gv:r.km_gv,gps:r.km_gps,ypf:r.km_ypf}[k])}</b><span class="dif ${difClase(r,k,tolDe(k))}">${difTxt(r,k)}</span>${k==="ypf"?cobTxt(r):""}</div>`;
   p.innerHTML = `
   <div class="sortbar"><label for="sortSel">Ordenar</label>
     <select id="sortSel">${ORDENES.map((o,i)=>`<option value="${i}"${i===sel?" selected":""}>${o[2]}</option>`).join("")}${sel<0?`<option selected disabled>Personalizado</option>`:""}</select></div>
   <div class="cards">${slice.map((r,i)=>`
-    <article class="card ${r.nivel}" role="button" tabindex="0" data-i="${state.page*ROWS_PER_PAGE+i}" aria-label="${esc(r.dominio)} ${mesLabel(r.periodo)}: ${esc(r.estado)}">
-      <div class="ch"><b>${esc(r.dominio)}</b><span class="m">${mesLabel(r.periodo)}</span><span class="tag ${r.nivel}">${esc(r.estado)}</span></div>
+    <article class="card" role="button" tabindex="0" data-i="${state.page*ROWS_PER_PAGE+i}" aria-label="${esc(r.dominio)} ${mesLabel(r.periodo)}: ${esc(r.estado)}">
+      <div class="ch"><b>${esc(r.dominio)}</b><span class="m">${mesLabel(r.periodo)}</span>${tagEstado(r)}</div>
       <div class="sub">${esc([r.modelo, r.zona!=="Sin zona"?r.zona:""].filter(Boolean).join(", "))}</div>
-      <div class="cv">
-        <div class="gv"><small>Informe GV</small><b>${fmt(r.km_gv)}</b></div>
-        <div class="gps"><small>GPS</small><b>${fmt(r.km_gps)}</b></div>
-        <div class="ypf"><small>Odómetro</small><b>${fmt(r.km_ypf)}</b>${r.km_ypf!==null?`<span class="cov">cubre ${fmt((r.cobertura_ypf||0)*100)} %</span>`:""}</div>
-      </div>
-      ${miniBars(r)}
-      <p>${r.difGv!==null?`<span class="dif ${Math.abs(r.difGv)>state.f.tol?"dif-bad":"dif-ok"}">${pct(r.difGv)}</span> `:""}${esc(r.motivo)}</p>
+      <div class="cv">${col(r,"gv","Informe GV")}${col(r,"gps","GPS")}${col(r,"ypf","Odómetro")}</div>
+      <p>Ref. <b>${r.km_referencia===null?"—":fmt(r.km_referencia)+" km"}</b>${viaTxt(r)?` (${viaTxt(r)})`:""} · ${esc(r.motivo)}</p>
     </article>`).join("")}
   </div>
   ${pagerHtml(rs, pages)}`;
@@ -935,34 +1037,34 @@ function conectarPager(){
   if(next) next.onclick=()=>ir(1);
 }
 
-// Diferencia de una fuente contra la referencia; en rojo si supera la tolerancia
-const celdaDif = (d, tol) => `<td class="num ${d===null?"":Math.abs(d)>tol?"dif-bad":"dif-ok"}">${pct(d)}</td>`;
 function renderTabla(){
   const p = $("#p-detalle"), rs = state.filtered;
-  if(!rs.length){ p.innerHTML = `<div class="empty"><b>No hay vehículos-mes con estos filtros.</b>Ampliá el rango de meses o desmarcá “Solo desvíos”.</div>`; return; }
+  if(!rs.length){ p.innerHTML = `<div class="empty"><b>No hay vehículos-mes con estos filtros.</b>Ampliá el rango de meses o desmarcá “Solo meses con error”.</div>`; return; }
   const pages = Math.ceil(rs.length/ROWS_PER_PAGE); state.page = Math.min(state.page, pages-1);
   const slice = rs.slice(state.page*ROWS_PER_PAGE, (state.page+1)*ROWS_PER_PAGE);
   if(esCelular()){ renderTarjetas(p, rs, slice, pages); return; }
-  const th = (k, label, cls="") => `<th data-sort="${k}" class="${cls} ${state.sort.key===k?(state.sort.dir>0?"sorted-asc":"sorted-desc"):""}">${label}</th>`;
+  const th = (k, label, cls="") => `<th data-sort="${k}" class="${cls} ${state.sort.key===k?(state.sort.dir>0?"sorted-asc":"sorted-desc"):""}" aria-sort="${state.sort.key===k?(state.sort.dir>0?"ascending":"descending"):"none"}">${label}</th>`;
+  const dif = (r, k) => `<td class="num ${difClase(r,k,tolDe(k))}">${difTxt(r,k)}</td>`;
   p.innerHTML = `
-  <div class="tablebox"><table>
+  <div class="tablebox"><table class="main">
     <thead><tr>
       ${th("dominio","Patente")}${th("periodo","Mes")}${th("zona","Zona")}
-      ${th("km_gv","Informe GV","num c-gv")}${th("km_gps","GPS","num c-gps")}${th("km_ypf","Odómetro YPF","num c-ypf")}
-      ${th("km_referencia","Referencia","num")}
-      ${th("difGv","Dif. Informe GV","num c-gv")}${th("difGps","Dif. GPS","num c-gps")}${th("difYpf","Dif. Odómetro","num c-ypf")}<th>Motivo</th>
+      ${th("km_gv","Informe GV","num c-gv")}${th("km_gps","GPS","num c-gps")}${th("km_ypf","Odómetro","num c-ypf")}
+      ${th("km_referencia","Referencia","num sep")}
+      ${th("difGv","Dif. GV","num c-gv")}${th("difGps","Dif. GPS","num c-gps")}${th("difYpf","Dif. odóm.","num c-ypf")}
+      ${th("severidad","Diagnóstico","sep")}
     </tr></thead>
     <tbody>${slice.map((r,i)=>`
       <tr data-i="${state.page*ROWS_PER_PAGE+i}" tabindex="0">
         <td class="pat">${esc(r.dominio)}<small>${esc(r.modelo)}</small></td>
         <td>${mesLabel(r.periodo)}</td>
-        <td>${esc(r.zona)}</td>
+        <td class="zona">${esc(r.zona)}</td>
         <td class="num c-gv">${fmt(r.km_gv)}</td>
         <td class="num c-gps">${fmt(r.km_gps)}</td>
-        <td class="num c-ypf">${fmt(r.km_ypf)}${r.km_ypf!==null?`<span class="cov">cubre ${fmt((r.cobertura_ypf||0)*100)} %</span>`:""}</td>
-        <td class="num">${fmt(r.km_referencia)}</td>
-        ${celdaDif(r.difGv, state.f.tol)}${celdaDif(r.difGps, state.f.tol)}${celdaDif(r.difYpf, state.f.tol + MARGEN_YPF_PCT)}
-        <td class="why">${esc(r.motivo)}</td>
+        <td class="num c-ypf">${fmt(r.km_ypf)}${cobTxt(r)}</td>
+        <td class="num ref sep">${fmt(r.km_referencia)}<span class="cov">${esc(viaTxt(r))}</span></td>
+        ${dif(r,"gv")}${dif(r,"gps")}${dif(r,"ypf")}
+        <td class="why sep">${tagEstado(r)} ${esc(r.motivo)}</td>
       </tr>`).join("")}
     </tbody>
   </table></div>
@@ -978,55 +1080,130 @@ function renderTabla(){
   conectarPager();
 }
 
+/* ===================== Matriz ===================== */
+// Contenido y clase de cada celda: qué fuente falla ese mes
+function celdaMatriz(r){
+  if(!r) return { k:"nd", v:"", t:"Sin datos" };
+  if(r.excede) return { k:"x", v:"15k+", t:"Más de 15.000 km" };
+  switch(r.estado){
+    case "Sin consenso": return { k:"sc", v:"?", t:"Sin consenso" };
+    case "GPS sin encendido": return { k:"wn", v:"0h", t:"GPS sin encendido" };
+    case "GPS atípico": return { k:"wn", v:"atíp.", t:"GPS atípico" };
+    case "Imposible": return { k:"gv", v:"GV !", t:"Km imposibles para los litros" };
+    case "Falta en Informe GV": case "Litros sin km": return { k:"gv", v:"GV 0", t:r.estado };
+    case "Error Informe GV": return { k:"gv", v:"GV "+(r.difGv===null?"":(r.difGv>0?"+":"−")+fmt(Math.min(Math.abs(r.difGv),999))), t:r.estado };
+    case "Error GPS": return { k:"gps", v:"GPS", t:r.estado };
+    case "Error odómetro YPF": return { k:"ypf", v:"YPF", t:r.estado };
+    case "Coincide": return { k:"ok", v:"·", t:"Coinciden" };
+    case "Sin actividad": return { k:"ok", v:"", t:"Sin actividad" };
+    default: return { k:"nd", v:"", t:r.estado };
+  }
+}
 function renderMatriz(){
   const p = $("#p-matriz"), rs = state.filtered;
   if(!rs.length){ p.innerHTML = `<div class="empty"><b>No hay datos para armar la matriz.</b>Ampliá el rango de meses.</div>`; return; }
   const meses = [...new Set(rs.map(r=>r.periodo))].sort();
   const porDom = {};
   rs.forEach(r => { (porDom[r.dominio] ||= {})[r.periodo] = r; });
-  const doms = Object.keys(porDom).sort((a,b)=>{
-    const s = d => Object.values(porDom[d]).reduce((t,r)=>t+r.sev,0);
-    return s(b)-s(a) || a.localeCompare(b);
-  });
+  const info = Object.keys(porDom).map(d => {
+    const rows = Object.values(porDom[d]);
+    const cnt = { gv:0, gps:0, ypf:0 };
+    rows.forEach(r => (r.fallan||[]).forEach(k => cnt[k]++));
+    const n = rows.filter(r => (r.fallan||[]).length || r.estado==="Sin consenso").length;
+    const [peor, pn] = Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+    return { d, n, peor: pn ? peor : null, pn, modelo: rows.find(r=>r.modelo)?.modelo || "" };
+  }).sort((a,b)=>b.n-a.n || a.d.localeCompare(b.d));
+  const tot = meses.map(m => rs.filter(r=>r.periodo===m && ((r.fallan||[]).length || r.estado==="Sin consenso")).length);
+  const ley = (k, v, t) => `<span><i class="mc ${k}">${v}</i>${t}</span>`;
   p.innerHTML = `
-  <p class="legend"><span style="--c:var(--ok-bg)">Coincide</span><span style="--c:var(--warn-bg)">Desvío a revisar</span><span style="--c:var(--bad-bg)">Error a corregir</span><span style="--c:var(--sunken)">Sin actividad o sin referencia</span></p>
-  <p class="legend">Cada celda muestra la diferencia del Informe GV contra la referencia del mes. “GPS” u “YPF” indican que el error es de esa fuente y “?” que las fuentes no coinciden. Los vehículos con más problemas aparecen primero.</p>
+  <div class="mley"><b>Cada celda dice qué fuente falla ese mes</b>
+    ${ley("ok","·","Coinciden")}${ley("gv","GV","Informe GV")}${ley("gps","GPS","GPS")}${ley("ypf","YPF","Odómetro")}${ley("x","15k+","Más de 15.000 km")}${ley("sc","?","Sin consenso")}${ley("wn","0h","GPS sin encendido")}${ley("nd","","Sin datos suficientes")}</div>
   <div class="tablebox"><table class="matrix">
-    <thead><tr><th class="rowh">Patente</th>${meses.map(m=>`<th>${mesLabel(m)}</th>`).join("")}</tr></thead>
-    <tbody>${doms.map(d=>`<tr><td class="rowh">${esc(d)}</td>${meses.map(m=>{
-      const r = porDom[d][m];
-      if(!r) return `<td class="cell mute">·</td>`;
-      const txt = r.estado==="Imposible" || r.excede ? "!" : r.estado==="Falta en Informe GV"||r.estado==="Litros sin km" ? "0" : r.estado==="Error GPS" ? "GPS" : r.estado==="Error odómetro YPF" ? "YPF" : r.estado==="Sin consenso" ? "?" : r.difGv!==null ? (Math.abs(r.difGv)>999 ? (r.difGv>0?"> +999":"< −999") : (r.difGv>0?"+":"")+fmt(r.difGv,0)) : "·";
-      return `<td class="cell ${r.nivel}" data-d="${esc(d)}" data-m="${m}" title="${esc(r.estado+": "+r.motivo)}">${txt}</td>`;
-    }).join("")}</tr>`).join("")}</tbody>
-  </table></div>`;
-  p.querySelectorAll("td.cell[data-d]").forEach(c => c.onclick = () => abrirVehiculo(c.dataset.d, c.dataset.m));
+    <thead><tr><th class="rowh">Patente</th>${meses.map(m=>`<th>${mesLabel(m)}</th>`).join("")}<th class="peor">Fuente que más falla</th></tr></thead>
+    <tbody>${info.map(v=>`<tr><td class="rowh">${esc(v.d)}<small>${esc(v.modelo)}${v.modelo?" · ":""}${v.n} de ${Object.keys(porDom[v.d]).length} con error</small></td>${meses.map(m=>{
+      const c = celdaMatriz(porDom[v.d][m]);
+      return `<td><button class="mc ${c.k}" type="button" data-d="${esc(v.d)}" data-m="${m}" title="${esc(c.t)}" aria-label="${esc(v.d)} ${mesLabel(m)}: ${esc(c.t)}">${c.v}</button></td>`;
+    }).join("")}<td class="peor">${v.peor ? `<i class="mc ${v.peor}">${SIGLA[v.peor]} · ${v.pn}</i>` : `<i class="mc ok">—</i>`}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><th class="rowh">Meses con error</th>${tot.map(t=>`<th>${t}</th>`).join("")}<th class="peor"></th></tr></tfoot>
+  </table></div>
+  <p class="nota">Ordenado por cantidad de meses con error. Los meses que coinciden quedan casi en blanco para que se vean solo los problemas. Tocá una celda para abrir el vehículo en ese mes.</p>`;
+  p.querySelectorAll("button.mc[data-d]").forEach(c => c.onclick = () => abrirVehiculo(c.dataset.d, c.dataset.m));
 }
 
+/* ===================== Por tipo de error ===================== */
 const GRUPOS = [
-  {e:"Más de 15.000 km", d:"Registros del Informe GV o del GPS que superan 15.000 km en un mes. Son errores de carga y no se usan en los totales."},
-  {e:"Imposible", d:"Km del Informe GV que no pueden ser reales para los litros cargados. Suele ser el odómetro cargado como km."},
-  {e:"Litros sin km", d:"El Informe GV tiene litros cargados pero 0 km: el km no se cargó o la celda vino como texto."},
-  {e:"Falta en Informe GV", d:"El GPS o el odómetro registran recorrido y el Informe GV no tiene el mes."},
-  {e:"Error Informe GV", d:"El GPS y el odómetro coinciden entre sí, o el combustible lo confirma, y el Informe GV no."},
-  {e:"Error GPS", d:"El Informe GV y el odómetro coinciden entre sí, o el combustible lo confirma, y el GPS no: revisar el equipo."},
-  {e:"Error odómetro YPF", d:"El Informe GV y el GPS coinciden y el odómetro de YPF no: odómetro mal tipeado en el surtidor."},
-  {e:"Sin consenso", d:"Las fuentes no coinciden entre sí y el combustible no alcanza para decidir cuál falla, o fallan dos a la vez. Revisar a mano."},
-  {e:"GPS sin encendido", d:"El GPS informa 0 horas de motor: no se usa en el consenso. Conviene revisar la instalación del equipo."},
-  {e:"GPS atípico", d:"Valores marcados como atípicos al importar el reporte GPS: no se usan en el consenso."},
-  {e:"Sin referencia", d:"Meses con km en el Informe GV que ninguna otra fuente puede confirmar. Se compara solo con el combustible."},
-  {e:"Datos incompletos", d:"Meses sin km del Informe GV ni del GPS, donde el odómetro cubre solo parte del mes."}
+  {e:"Más de 15.000 km", d:"Registros del Informe GV o del GPS que superan 15.000 km en un mes. Son errores de carga y no se usan en los totales.", v:r=>fmt(Math.max(r.km_gv||0, r.km_gps||0))+" km", o:r=>Math.max(r.km_gv||0, r.km_gps||0)},
+  {e:"Imposible", d:"Km del Informe GV que no pueden ser reales para los litros cargados. Suele ser el odómetro cargado como km.", v:r=>fmt(r.km_gv)+" km", o:r=>r.km_gv||0},
+  {e:"Litros sin km", d:"El Informe GV tiene litros cargados pero 0 km: el km no se cargó o la celda vino como texto.", v:r=>fmt(r.litros_gv,1)+" L", o:r=>r.litros_gv||0},
+  {e:"Falta en Informe GV", d:"El GPS o el odómetro registran recorrido y el Informe GV no tiene el mes. Se muestra el km de referencia.", v:r=>"ref. "+fmt(r.km_referencia)+" km", o:r=>r.km_referencia||0},
+  {e:"Error Informe GV", d:"El GPS y el odómetro coinciden entre sí, o el combustible lo confirma, y el Informe GV no.", v:r=>pct(r.difGv), o:r=>Math.abs(r.difGv||0)},
+  {e:"Error GPS", d:"El Informe GV y el odómetro coinciden entre sí, o el combustible lo confirma, y el GPS no: revisar el equipo.", v:r=>pct(r.difGps), o:r=>Math.abs(r.difGps||0)},
+  {e:"Error odómetro YPF", d:"El Informe GV y el GPS coinciden y el odómetro de YPF no: odómetro mal tipeado en el surtidor.", v:r=>pct(r.difYpf), o:r=>Math.abs(r.difYpf||0)},
+  {e:"Sin consenso", d:"Las fuentes no coinciden entre sí y no se puede decidir cuál falla, o fallan dos a la vez. Revisar a mano.", v:r=>r.kmComb?`comb. ${fmt(r.kmComb)} km`:"—", o:r=>r.sev},
+  {e:"GPS sin encendido", d:"El GPS informa 0 horas de motor: no se usa en el consenso. Conviene revisar la instalación del equipo.", v:r=>fmt(r.km_gps)+" km", o:r=>r.km_referencia||0},
+  {e:"GPS atípico", d:"Valores marcados como atípicos al importar el reporte GPS: no se usan en el consenso.", v:r=>pct(r.difGps), o:r=>Math.abs(r.difGps||0)},
+  {e:"Sin referencia", d:"Meses con km en el Informe GV que ninguna otra fuente puede confirmar. Se compara solo con el combustible.", v:r=>fmt(r.km_gv)+" km", o:r=>r.sev},
+  {e:"Datos incompletos", d:"Meses sin km del Informe GV ni del GPS, donde el odómetro cubre solo parte del mes.", v:r=>fmt(r.km_ypf)+" km", o:r=>r.km_ypf||0}
 ];
 function renderAlertas(){
   const p = $("#p-alertas");
+  const fecha = d => { const x = new Date(d); return isNaN(x) ? esc(d) : x.toLocaleDateString("es-AR"); };
   const html = GRUPOS.map(g => {
-    const rs = state.filtered.filter(r=>r.estado===g.e).sort((a,b)=>b.periodo.localeCompare(a.periodo)||a.dominio.localeCompare(b.dominio));
+    const rs = state.filtered.filter(r=>r.estado===g.e).sort((a,b)=>g.o(b)-g.o(a) || b.periodo.localeCompare(a.periodo));
     if(!rs.length) return "";
-    return `<div class="ag"><h3>${g.e} <span class="tag ${rs[0].nivel}">${fmt(rs.length)}</span></h3><p>${g.d}</p>
-      <ul>${rs.map(r=>`<li data-d="${esc(r.dominio)}" data-m="${r.periodo}"><span><b>${esc(r.dominio)}</b> ${mesLabel(r.periodo)}</span><span class="num">${g.e==="Error GPS"?pct(r.difGps):g.e==="Error odómetro YPF"?pct(r.difYpf):g.e==="Sin consenso"?(r.kmComb?`comb. ${fmt(r.kmComb)} km`:"—"):r.difGv!==null?pct(r.difGv):fmt(r.km_gv)+" km"}</span></li>`).join("")}</ul></div>`;
+    return `<div class="ag"><h3>${g.e} <span class="tag ${claseEstado(rs[0])}">${fmt(rs.length)}</span></h3><p>${g.d}</p>
+      <ul>${rs.map(r=>`<li data-d="${esc(r.dominio)}" data-m="${r.periodo}" tabindex="0"><span><b>${esc(r.dominio)}</b> ${mesLabel(r.periodo)}</span><span class="num">${g.v(r)}</span></li>`).join("")}</ul></div>`;
   }).join("");
-  p.innerHTML = html ? `<div class="alert-groups">${html}</div>` : `<div class="empty"><b>No hay desvíos con estos filtros.</b>Todos los vehículos-mes coinciden dentro del ${state.f.tol} %.</div>`;
-  p.querySelectorAll("li[data-d]").forEach(li => li.onclick = () => abrirVehiculo(li.dataset.d, li.dataset.m));
+  const saltos = state.ypfError ? [] : saltosEnFiltro().sort((a,b)=>b.km-a.km);
+  const hSaltos = saltos.length ? `<div class="ag"><h3>Salto de odómetro YPF <span class="tag t-ypf">${fmt(saltos.length)}</span></h3>
+    <p>La diferencia entre la primera y la última carga del mes supera ${fmt(MAX_KM_REGISTRO)} km: odómetro mal tipeado en el surtidor (tabla <code>ypf_consumos</code>). Esas lecturas no se usan para calcular km.</p>
+    <ul>${saltos.map(x=>`<li data-d="${esc(x.dominio)}" data-m="${x.periodo}" tabindex="0" title="${x.primera.toLocaleString("es-AR")} (${fecha(x.fechaPrimera)}) → ${x.ultima.toLocaleString("es-AR")} (${fecha(x.fechaUltima)}) · ${x.cargas} cargas"><span><b>${esc(x.dominio)}</b> ${mesLabel(x.periodo)}</span><span class="num">${fmt(x.km)} km</span></li>`).join("")}</ul></div>` : "";
+  p.innerHTML = html || hSaltos ? `<div class="alert-groups">${html}${hSaltos}</div>` : `<div class="empty"><b>No hay errores con estos filtros.</b>Todos los vehículos-mes coinciden dentro del ${state.f.tol} %.</div>`;
+  p.querySelectorAll("li[data-d]").forEach(li => { const open = () => abrirVehiculo(li.dataset.d, li.dataset.m); li.onclick = open; li.onkeydown = e => { if(e.key==="Enter") open(); }; });
+}
+
+/* ===================== Fuentes por vehículo ===================== */
+function renderPorVehiculo(){
+  const p = $("#p-fuentes");
+  const base = filasBase().filter(r => r.estado!=="Sin actividad");
+  const porDom = {};
+  base.forEach(r => {
+    const d = (porDom[r.dominio] ||= { dom:r.dominio, modelo:r.modelo, zona:r.zona, n:0, e:{gv:0,gps:0,ypf:0}, sinEnc:0 });
+    if(r.km_referencia===null && !(r.fallan||[]).length) return;
+    d.n++; (r.fallan||[]).forEach(k => d.e[k]++);
+    if(r.estado==="GPS sin encendido") d.sinEnc++;
+  });
+  const lista = Object.values(porDom).filter(d=>d.n).map(d => {
+    const t = k => d.e[k]/d.n*100;
+    const peor = ["gps","gv","ypf"].sort((a,b)=>t(b)-t(a))[0];
+    const acc = t(peor)>=25 ? {gps:["Revisar equipo GPS","t-gps"], gv:["Controlar carga del Informe GV","t-gv"], ypf:["Revisar cargas en YPF","t-ypf"]}[peor]
+      : (d.e.gv+d.e.gps+d.e.ypf ? ["Seguir","t-mute"] : ["Sin problemas","t-ok"]);
+    return { ...d, t, max:t(peor), acc };
+  }).sort((a,b)=>b.max-a.max || a.dom.localeCompare(b.dom));
+  if(!lista.length){ p.innerHTML = `<div class="empty"><b>No hay meses con referencia en la selección.</b>Ampliá el rango de meses.</div>`; return; }
+  const barra = (v, k) => `<div class="pbar"><div><i class="${v>=25?k:""}" style="width:${Math.max(v,1).toFixed(0)}%"></i></div><span${v>=25?' class="fuerte"':""}>${fmt(v)} %</span></div>`;
+  const zonas = {};
+  lista.forEach(d => { const z = (zonas[d.zona] ||= {n:0,e:0}); z.n += d.n; z.e += d.e.gv; });
+  const zl = Object.entries(zonas).map(([z,v])=>({z, p:v.n?v.e/v.n*100:0})).sort((a,b)=>b.p-a.p);
+  const zmax = Math.max(...zl.map(z=>z.p), 1);
+  const gpsRev = lista.filter(d => d.t("gps")>=25 || d.sinEnc).sort((a,b)=>b.e.gps-a.e.gps);
+  p.innerHTML = `
+  <div class="pvhead"><h2>¿En qué vehículos falla cada fuente?</h2>
+    <p>Porcentaje de meses en que cada fuente tuvo el error, sobre los meses con referencia. Separa un equipo GPS defectuoso de un error de carga en el Informe GV. Desde 25 % se resalta.</p></div>
+  <div class="pvgrid">
+    <div class="tablebox"><table class="pv">
+      <thead><tr><th>Patente</th><th>Zona</th><th class="num">Meses</th><th class="c-gv">Informe GV</th><th class="c-gps">GPS</th><th class="c-ypf">Odómetro</th><th>Acción sugerida</th></tr></thead>
+      <tbody>${lista.map(d=>`<tr data-d="${esc(d.dom)}" tabindex="0"><td class="pat">${esc(d.dom)}<small>${esc(d.modelo)}</small></td><td class="zona">${esc(d.zona)}</td><td class="num">${d.n}</td>
+        <td>${barra(d.t("gv"),"gv")}</td><td>${barra(d.t("gps"),"gps")}</td><td>${barra(d.t("ypf"),"ypf")}</td><td><span class="tag ${d.acc[1]}">${d.acc[0]}</span></td></tr>`).join("")}</tbody>
+    </table></div>
+    <aside class="pvside">
+      <section><h3>Errores del Informe GV por zona</h3><p>Dónde conviene reforzar el control de la carga.</p>
+        ${zl.map(z=>`<div class="zrow"><span>${esc(z.z)}</span><div><i style="width:${(z.p/zmax*100).toFixed(0)}%"></i></div><b>${fmt(z.p)} %</b></div>`).join("")}</section>
+      <section><h3>Equipos GPS a revisar</h3><p>Fallan en 25 % de los meses o más, o informan 0 horas de motor.</p>
+        ${gpsRev.length ? `<ul>${gpsRev.map(d=>`<li data-d="${esc(d.dom)}" tabindex="0"><b>${esc(d.dom)}</b><span>${d.e.gps} de ${d.n} meses${d.sinEnc?` · ${d.sinEnc} sin encendido`:""}</span></li>`).join("")}</ul>` : `<p class="mute">Ninguno en la selección.</p>`}</section>
+    </aside>
+  </div>`;
+  p.querySelectorAll("[data-d]").forEach(el => { const open = () => abrirVehiculo(el.dataset.d); el.onclick = open; el.onkeydown = e => { if(e.key==="Enter") open(); }; });
 }
 
 /* ===================== Detalle de vehículo ===================== */
@@ -1043,12 +1220,32 @@ function confHtml(dom){
   const d = state.confDetalle && state.confDetalle[dom];
   if(!d) return "";
   const items = ["gv","gps","ypf"].filter(k=>d.n[k]).map(k => {
-    const n=d.n[k], e=d.e[k]||0, tasa=e/n;
-    return `<div style="--c:var(--${k})"><b>${fmt(tasa*100)} %</b><span>${NOMBRE[k][0].toUpperCase()+NOMBRE[k].slice(1)}: falla en ${fmt(e)} de ${fmt(n)} ${n===1?"mes":"meses"}${n<3?" (pocos meses para juzgar)":""}</span></div>`;
+    const n=d.n[k], e=d.e[k]||0, tasa=e/n*100;
+    return `<div class="crow"><span class="c-${k}">${NOMBRE_FUENTE[k]}</span><div><i class="${k}" style="width:${Math.max(tasa,0).toFixed(0)}%"></i></div><span>falla en <b>${fmt(e)}</b> de ${fmt(n)} ${n===1?"mes":"meses"}${n<3?" (pocos para juzgar)":""}</span></div>`;
   }).join("");
-  return `<h3>Confiabilidad de cada fuente en este vehículo</h3>
-    <p class="legend">Meses en que la fuente no coincidió con las demás, sobre los meses en que se pudo decidir. Un GPS que falla seguido indica un problema del equipo.</p>
-    <div class="vsum">${items}</div>`;
+  return `<h3>¿Qué tan confiable es cada fuente en este vehículo?</h3>${items}`;
+}
+// Comparación del mes elegido: cada fuente contra la referencia, con la franja de tolerancia
+function mesHtml(r){
+  if(!r) return "";
+  const ref = r.km_referencia;
+  const fila = (nombre, k, v, d, cls) => {
+    const pos = d===null ? null : Math.max(2, Math.min(98, 50 + d/100*50/0.6));
+    return `<div class="mrow"><span class="c-${k}">${nombre}</span>
+      <div class="mtrack">${ref!==null?`<i class="band" style="left:${(50-state.f.tol/100*50/0.6).toFixed(1)}%;width:${(state.f.tol/100*100/0.6).toFixed(1)}%"></i><i class="refl"></i>`:""}${pos!==null?`<i class="mk ${k}" style="left:calc(${pos.toFixed(1)}% - 5px)"></i>`:""}</div>
+      <b class="num">${fmt(v)}</b><span class="num dif ${cls}">${d===null?"—":pct(d)}</span></div>`;
+  };
+  const dc = r.kmComb && ref ? (r.kmComb-ref)/ref*100 : null;
+  return `<section class="mes">
+    <div class="mesh"><h3>${mesLabel(r.periodo)}</h3>${tagEstado(r)}</div>
+    <p>${esc(r.motivo)}</p>
+    ${ref!==null ? `<p class="refline">Referencia: <b>${fmt(ref)} km</b> (${esc(r.fuenteRef||"")})</p>` : ""}
+    ${fila("Informe GV","gv",r.km_gv,r.difGv,difClase(r,"gv",tolDe("gv")))}
+    ${fila("GPS","gps",r.km_gps,r.difGps,difClase(r,"gps",tolDe("gps")))}
+    ${fila("Odómetro","ypf",r.km_ypf,r.difYpf,difClase(r,"ypf",tolDe("ypf")))}
+    ${r.kmComb ? fila("Combustible","comb",r.kmComb,dc,"d-ok") : ""}
+    ${ref!==null?`<small>Línea: referencia. Franja: tolerancia de ±${state.f.tol} %.${r.kmComb?` Combustible: ${fmt(litrosMes(r),1)} L × ${fmt(r.kmL,1)} km/L.`:""}</small>`:""}
+  </section>`;
 }
 
 async function abrirVehiculo(dom, mesSel){
@@ -1056,53 +1253,65 @@ async function abrirVehiculo(dom, mesSel){
   const dr = $("#drawer");
   const filas = state.rows.filter(r=>r.dominio===dom).sort((a,b)=>a.periodo.localeCompare(b.periodo));
   const info = { modelo: [...filas].reverse().find(r=>r.modelo)?.modelo || "",
-                 zona: [...filas].reverse().find(r=>r.zona && r.zona!=="Sin zona")?.zona || "" };
-  const comp = filas.filter(r=>r.km_gv!==null && r.km_gps!==null && r.km_ypf!==null && r.cobertura_ypf>=0.9);
-  const s = k => comp.reduce((t,r)=>t+(r[k]||0),0);
+                 zona: [...filas].reverse().find(r=>r.zona && r.zona!=="Sin zona")?.zona || "",
+                 kmL: [...filas].reverse().find(r=>r.kmL)?.kmL };
+  const sel = mesSel ? filas.find(r=>r.periodo===mesSel) : null;
+  const celda = (r, k, v) => `<td class="num ${(r.fallan||[]).includes(k)?"d-bad":""}" data-l="${{gv:"Informe GV",gps:"GPS",ypf:"Odómetro"}[k]}">${fmt(v)}</td>`;
   dr.innerHTML = `
     <div class="dhead">
       <button class="btn ghost close" type="button" id="dClose">Cerrar</button>
       <h2 id="dTitle">${esc(dom)}</h2>
-      <p class="meta">${esc([info.modelo, info.zona].filter(Boolean).join(", "))}${mesSel?`. Mes seleccionado: ${mesLabel(mesSel)}`:""}</p>
+      <p class="meta">${esc([info.modelo, info.zona].filter(Boolean).join(" · "))}${info.kmL?` · Km/L habitual ${fmt(info.kmL,1)}`:""}</p>
     </div>
-    <div class="vsum">
-      <div style="--c:var(--gv)"><b>${fmt(s("km_gv"))}</b><span>Informe GV, en ${comp.length} meses comparables</span></div>
-      <div style="--c:var(--gps)"><b>${fmt(s("km_gps"))}</b><span>GPS, mismos meses</span></div>
-      <div style="--c:var(--ypf)"><b>${fmt(s("km_ypf"))}</b><span>Odómetro YPF, mismos meses</span></div>
-    </div>
+    ${mesHtml(sel)}
     ${confHtml(dom)}
-    <h3>Km por mes según cada fuente</h3>
-    <div class="chartbox"><canvas id="dChart" aria-label="Gráfico de km por mes"></canvas></div>
+    <h3>Km por mes</h3>
+    <div class="chartbox"><canvas id="dChart" aria-label="Km por mes de cada fuente frente a la referencia"></canvas></div>
+    <p class="nota" id="dFuera"></p>
     <h3>Meses</h3>
     <div class="tablebox"><table class="stack">
-      <thead><tr><th>Mes</th><th class="num c-gv">Informe GV</th><th class="num c-gps">GPS</th><th class="num c-ypf">Odómetro</th><th class="num">Referencia</th><th class="num">Litros</th><th class="num">Km/L ref.</th><th>Estado</th></tr></thead>
-      <tbody>${filas.slice().reverse().map(r=>`<tr style="cursor:default${r.periodo===mesSel?";outline:2px solid var(--focus);outline-offset:-2px":""}">
-        <td data-l="Mes"><b>${mesLabel(r.periodo)}</b></td><td class="num c-gv" data-l="Informe GV">${fmt(r.km_gv)}</td><td class="num c-gps" data-l="GPS">${fmt(r.km_gps)}</td>
-        <td class="num c-ypf" data-l="Odómetro">${fmt(r.km_ypf)}${r.km_ypf!==null?`<span class="cov">cubre ${fmt((r.cobertura_ypf||0)*100)} %</span>`:""}</td>
-        <td class="num" data-l="Referencia">${fmt(r.km_referencia)}</td>
-        <td class="num" data-l="Litros">${fmt(litrosMes(r),1)}</td>
-        <td class="num" data-l="Km/L ref.">${(()=>{const L=litrosMes(r); return r.km_referencia>0 && L>0 ? fmt(r.km_referencia/L,1) : "—";})()}</td>
-        <td data-l="Estado"><span class="tag ${r.nivel}" title="${esc(r.motivo)}">${esc(r.estado)}</span></td></tr>`).join("")}</tbody>
+      <thead><tr><th>Mes</th><th class="num c-gv">Informe GV</th><th class="num c-gps">GPS</th><th class="num c-ypf">Odómetro</th><th class="num">Referencia</th><th class="num">Km/L</th><th>Diagnóstico</th></tr></thead>
+      <tbody>${filas.slice().reverse().map(r=>`<tr data-m="${r.periodo}" class="${r.periodo===mesSel?"sel":""}" tabindex="0">
+        <td data-l="Mes"><b>${mesLabel(r.periodo)}</b></td>${celda(r,"gv",r.km_gv)}${celda(r,"gps",r.km_gps)}
+        ${celda(r,"ypf",r.km_ypf).replace("</td>", cobTxt(r)+"</td>")}
+        <td class="num" data-l="Referencia"><b>${fmt(r.km_referencia)}</b></td>
+        <td class="num" data-l="Km/L">${(()=>{const L=litrosMes(r); return r.km_referencia>0 && L>0 ? fmt(r.km_referencia/L,1) : "—";})()}</td>
+        <td class="full" data-l="Diagnóstico">${tagEstado(r)}</td></tr>`).join("")}</tbody>
     </table></div>
     <h3>Cargas de YPF y lectura de odómetro</h3>
     <div id="dLoads"><div class="loading" style="padding:20px 0">Cargando cargas…</div></div>`;
   dr.hidden=false; $("#scrim").hidden=false; dr.scrollTop=0;
   $("#dClose").onclick = cerrarDrawer; $("#dClose").focus();
+  dr.querySelectorAll("tr[data-m]").forEach(tr => { const go = () => abrirVehiculo(dom, tr.dataset.m); tr.onclick = go; tr.onkeydown = e => { if(e.key==="Enter") go(); }; });
 
   if(window.Chart){
     const css = getComputedStyle(document.documentElement);
     const col = v => css.getPropertyValue(v).trim();
+    const t = state.f.tol/100;
+    // Escala: hasta 1,6 veces la mayor referencia; lo que la supera se marca aparte
+    const refs = filas.map(r=>r.km_referencia).filter(v=>v>0);
+    const tope = refs.length ? Math.ceil(Math.max(...refs)*1.6/1000)*1000 : undefined;
+    const fuera = [];
+    const serie = (k, nombre, cond=()=>true) => filas.map(r => { const v = cond(r) ? r[k] : null; if(tope && v>tope) fuera.push(`${nombre} ${fmt(v)} km en ${mesLabel(r.periodo)}`); return v===null ? null : (tope ? Math.min(v, tope) : v); });
+    const dGv = serie("km_gv","Informe GV"), dGps = serie("km_gps","GPS"), dYpf = serie("km_ypf","Odómetro", r=>r.cobertura_ypf>=0.9);
+    $("#dFuera").textContent = fuera.length ? `Fuera de escala (se dibujan en el borde): ${fuera.join("; ")}.` : "";
     if(state.chart) state.chart.destroy();
     state.chart = new Chart($("#dChart"), {
       type:"line",
       data:{ labels: filas.map(r=>mesLabel(r.periodo)), datasets:[
-        {label:"Informe GV", data:filas.map(r=>r.km_gv), borderColor:col("--gv"), backgroundColor:col("--gv"), tension:.2, spanGaps:false},
-        {label:"GPS", data:filas.map(r=>r.km_gps), borderColor:col("--gps"), backgroundColor:col("--gps"), tension:.2},
-        {label:"Odómetro YPF", data:filas.map(r=>r.cobertura_ypf>=0.9?r.km_ypf:null), borderColor:col("--ypf"), backgroundColor:col("--ypf"), borderDash:[5,4], tension:.2}
+        {label:"tol+", order:10, data:filas.map(r=>r.km_referencia===null?null:r.km_referencia*(1+t)), borderWidth:0, pointRadius:0, fill:false, spanGaps:false},
+        {label:`Referencia ±${state.f.tol} %`, data:filas.map(r=>r.km_referencia===null?null:r.km_referencia*(1-t)), borderWidth:0, pointRadius:0, fill:"-1", order:10, backgroundColor:col("--sunken"), spanGaps:false},
+        {label:"Referencia", data:filas.map(r=>r.km_referencia), borderColor:col("--ink"), backgroundColor:col("--ink"), borderWidth:2.5, pointRadius:0, tension:.2},
+        {label:"Informe GV", data:dGv, borderColor:col("--gv"), backgroundColor:col("--gv"), borderWidth:1.8, tension:.2},
+        {label:"GPS", data:dGps, borderColor:col("--gps"), backgroundColor:col("--gps"), borderWidth:1.8, tension:.2},
+        {label:"Odómetro YPF", data:dYpf, borderColor:col("--ypf"), backgroundColor:col("--ypf"), borderWidth:1.8, borderDash:[5,4], tension:.2}
       ]},
       options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
-        plugins:{ legend:{labels:{color:col("--ink-2"), boxWidth:12}}, tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.parsed.y)} km`}}},
-        scales:{ x:{ticks:{color:col("--ink-3")}, grid:{color:col("--rule")}}, y:{ticks:{color:col("--ink-3"), callback:v=>fmt(v)}, grid:{color:col("--rule")}, beginAtZero:true} } }
+        plugins:{ legend:{labels:{color:col("--ink-2"), boxWidth:12, filter:i=>i.text!=="tol+" && !i.text.startsWith("Referencia ±")}},
+          tooltip:{filter:i=>i.dataset.label!=="tol+" && !i.dataset.label.startsWith("Referencia ±"), callbacks:{label:c=>{
+            const real = { "Informe GV":"km_gv", "GPS":"km_gps", "Odómetro YPF":"km_ypf" }[c.dataset.label];
+            const v = real ? filas[c.dataIndex][real] : c.parsed.y; return `${c.dataset.label}: ${fmt(v)} km`; }}}},
+        scales:{ x:{ticks:{color:col("--ink-3")}, grid:{color:col("--rule")}}, y:{min:0, max:tope, ticks:{color:col("--ink-3"), callback:v=>fmt(v)}, grid:{color:col("--rule")}} } }
     });
   }
   cargarCargas(dom);
