@@ -54,7 +54,7 @@ button,input,select{font:inherit;color:inherit}
 [hidden]{display:none !important}
 
 /* Encabezado (deja lugar al botón redondo de "volver al panel") */
-header.top{padding:calc(14px + env(safe-area-inset-top,0px)) 0 12px;border-bottom:1px solid var(--rule);background:var(--surface);position:sticky;top:0;z-index:10}
+header.top{padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;border-bottom:1px solid var(--rule);background:var(--surface);position:sticky;top:0;z-index:10}
 header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-left:76px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .brand img{width:44px;height:44px;flex:none}
@@ -76,45 +76,56 @@ h1{margin:0;font-size:28px;font-weight:700;font-stretch:72%;letter-spacing:.2px;
 .offline{background:var(--warn-bg);color:var(--warn);font-size:13.5px;padding:8px 20px;text-align:center}
 
 /* Pestañas */
-.tabs{display:flex;gap:4px;padding-top:14px;border-bottom:1px solid var(--rule)}
+.tabs{display:flex;gap:4px;padding-top:8px;border-bottom:1px solid var(--rule)}
 .tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;color:var(--ink-2);font-weight:600}
 .tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .tab .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--mute-bg);color:var(--ink-2);font-size:12px;line-height:20px;text-align:center}
-.panel{padding:16px 0 48px}
+.panel{padding:12px 0 16px}
 
 /* Simulación: variables a la izquierda, resultados a la derecha */
-.simgrid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+.simgrid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
 .box{background:var(--surface);border:1px solid var(--rule);border-radius:4px}
 .box + .box{margin-top:14px}
-.box > summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:650;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+@media (min-width:1101px){
+  #boxVars > summary{display:none}            /* en la computadora no se pliega: los grupos ya tienen título */
+  #boxVars > .inner{padding-top:10px}
+  .side{position:sticky;top:calc(var(--hdr, 72px) + 10px);max-height:calc(100vh - var(--hdr, 72px) - 16px);overflow-y:auto}
+}
+.box > summary{list-style:none;cursor:pointer;padding:8px 14px;font-weight:650;font-size:14.5px;display:flex;justify-content:space-between;align-items:center}
 .box > summary::-webkit-details-marker{display:none}
 .box > summary::after{content:"▾";color:var(--ink-3);font-size:13px}
 .box:not([open]) > summary::after{content:"▸"}
-.box .inner{padding:0 16px 14px}
+.box .inner{padding:0 14px 10px}
 .box .note{font-size:12.5px;color:var(--ink-3);margin:0 0 10px}
-.vars{display:grid;gap:16px}
-.vgrp{display:grid;gap:8px}
-.vgrp h4{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;gap:7px}
+.vars{display:grid;gap:7px}
+.fuels{grid-column:1/-1;margin-top:1px}
+.fuels .flbl{font-size:11.5px;color:var(--ink-2);margin-bottom:2px}
+.vgrp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+.vgrp h4,.vgrp .hint,.fuels > *{grid-column:1/-1}
+.vgrp h4{margin:0 0 1px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;gap:7px}
 .vgrp h4 i{width:10px;height:10px;border-radius:2px;display:inline-block}
-.var{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:2px 10px;align-items:center}
-.var label{font-size:13.5px;color:var(--ink)}
-.var .hint{grid-column:1/-1;font-size:11.5px;color:var(--ink-3);line-height:1.35}
+.var{display:flex;flex-direction:column;gap:2px;min-width:0}
+.var label{font-size:11.5px;color:var(--ink-2);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.var label .tip{color:var(--ink-3);font-size:11px;cursor:help}
+.vgrp .hint{font-size:11px;color:var(--ink-3);line-height:1.25;margin-top:-1px}
 .inp{position:relative;display:flex;align-items:center}
-.inp input{width:100%;height:34px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums}
+.inp input{width:100%;height:27px;font-size:13.5px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 38px 0 8px;text-align:right;font-variant-numeric:tabular-nums}
 .inp .pre{position:absolute;left:8px;color:var(--ink-3);font-size:13px;pointer-events:none}
-.inp .suf{margin-left:6px;color:var(--ink-3);font-size:12.5px;min-width:30px}
+.inp .suf{position:absolute;right:7px;color:var(--ink-3);font-size:11.5px;pointer-events:none}
 .inp input.pre-pad{padding-left:20px}
 input.changed,select.changed{background:var(--edit-bg);border-color:var(--warn)}
 input.invalid{border-color:var(--bad);background:var(--bad-bg)}
-.fuel{display:grid;grid-template-columns:minmax(0,1fr) 128px 28px;gap:8px;align-items:center;margin-bottom:8px}
-.fuel input.nombre{height:34px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 8px;min-width:0}
+.fuel{display:grid;grid-template-columns:minmax(0,1fr) 128px 22px;gap:6px;align-items:center;margin-bottom:3px}
+.fuel .iconbtn{width:22px;height:22px;font-size:13px}
+.fuels .linkbtn{justify-self:start;margin-top:2px;font-size:12.5px}
+.fuel input.nombre{height:27px;font-size:13px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 8px;min-width:0}
 .iconbtn{width:28px;height:28px;border:0;background:none;color:var(--ink-3);cursor:pointer;border-radius:4px;font-size:15px;line-height:1}
 .iconbtn:hover{background:var(--sunken);color:var(--ink)}
 .iconbtn.del:hover{color:var(--bad)}
 .iconbtn:disabled{opacity:.3;cursor:default;background:none}
 
 /* Barra de resultados */
-.rbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-bottom:12px}
+.rbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-bottom:10px}
 .f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2)}
 .f select{height:36px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 10px;min-width:200px}
 .chk{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink);height:36px}
@@ -122,19 +133,20 @@ input.invalid{border-color:var(--bad);background:var(--bad-bg)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink-2);margin:0 0 10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.legend .legnote{margin-left:auto;color:var(--ink-3)}
 
 /* Tablas */
 .tablebox{overflow-x:auto;background:var(--surface);border:1px solid var(--rule);border-radius:4px}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th{background:var(--surface);text-align:left;font-weight:600;color:var(--ink-2);padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;vertical-align:bottom}
 th.num{text-align:right}
-td{padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:middle;white-space:nowrap}
-tr.grp td{background:var(--soft);font-weight:700;font-size:13px;letter-spacing:.3px;padding:8px 10px;color:var(--ink)}
+td{padding:5px 10px;border-bottom:1px solid var(--rule);vertical-align:middle;white-space:nowrap}
+tr.grp td{background:var(--soft);font-weight:700;font-size:13px;letter-spacing:.3px;padding:6px 10px;color:var(--ink)}
 tr.grp td small{font-weight:500;color:var(--ink-3);margin-left:8px;letter-spacing:0}
 #simTable tbody tr.row{cursor:pointer}
 @media (hover:hover){ #simTable tbody tr.row:hover td{background:var(--sunken)} }
 td.anio{font-weight:650}
-td.ckm{font-size:16px;font-weight:700;font-stretch:85%}
+td.ckm{font-size:15.5px;font-weight:700;font-stretch:85%}
 .tag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11.5px;font-weight:650;white-space:nowrap;margin-left:6px;vertical-align:1px}
 .tag.new{background:var(--new-bg);color:var(--accent)}
 .tag.warn{background:var(--warn-bg);color:var(--warn)}
@@ -148,7 +160,7 @@ td.barcell{width:36%}
 th.det,td.det{color:var(--ink-2)}
 th small{display:block;font-weight:400;color:var(--ink-3);font-size:11px}
 
-.delta{display:block;font-size:11.5px;font-weight:650;font-stretch:100%;line-height:1.2}
+.delta{display:inline-block;font-size:11.5px;font-weight:650;font-stretch:100%;line-height:1.2;margin-right:8px;vertical-align:1px}
 .delta.up{color:var(--bad)} .delta.down{color:var(--ok)} .delta.eq{color:var(--ink-3);font-weight:500}
 .aviso{background:var(--warn-bg);border-left:3px solid var(--warn);color:var(--ink);font-size:13.5px;padding:9px 12px;border-radius:3px;margin:0 0 12px}
 .aviso .delta{display:inline;font-size:13px}
@@ -212,8 +224,10 @@ tr.nuevo td{background:var(--new-bg)}
 /* Pantallas medianas */
 @media (max-width:1100px){
   .simgrid{grid-template-columns:minmax(0,1fr)}
-  .side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
-  .box + .box{margin-top:0}
+  .side{display:block}
+  .vars{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:22px;align-items:start}
+  .fuel{grid-template-columns:minmax(0,1fr) 100px 22px}
+
 }
 /* Celular */
 @media (max-width:720px){
@@ -231,8 +245,10 @@ tr.nuevo td{background:var(--new-bg)}
   .btn{height:40px}
   .btn.install{display:none}
   .side{grid-template-columns:minmax(0,1fr)}
-  .var{grid-template-columns:minmax(0,1fr) 150px}
-  .inp input,.fuel input.nombre{height:40px;font-size:16px}
+  .inp input,.fuel input.nombre{height:38px;font-size:16px}
+  .fuel{grid-template-columns:minmax(0,1fr) 140px 28px}
+  .vgrp{gap:6px 10px}
+  .vars{grid-template-columns:minmax(0,1fr)}
   .tab{flex:1;padding:10px 8px}
   .f select{min-width:0;width:100%;height:40px;font-size:16px}
   .rbar .chk,#btnCsv{display:none}
@@ -306,17 +322,17 @@ const LS_DATA = "simkm_datos";       // última copia descargada, para abrir sin
 
 /* Variables del simulador. pct: se muestra en % y se guarda como fracción. */
 const VARIABLES = [
-  { k:"recorrido_mes",        grp:"uso",  label:"Recorrido por mes",        suf:"km",    dec:0 },
-  { k:"km_litro",             grp:"uso",  label:"Km por litro",             suf:"km/L",  dec:1, hint:"Salvo los modelos que tienen uno propio." },
+  { k:"recorrido_mes",        grp:"uso",  label:"Recorrido mensual", suf:"km",    dec:0 },
+  { k:"km_litro",             grp:"uso",  label:"Km por litro",             suf:"km/L",  dec:1, tip:"Salvo los modelos que tienen uno propio." },
   { k:"amortizacion_anios",   grp:"veh",  label:"Amortización",             suf:"años",  dec:1 },
-  { k:"valor_residual_pct",   grp:"veh",  label:"Valor residual",           suf:"%", pct:true, dec:2, hint: p => `Residual = precio ÷ (1 + ${fmtPct(p.valor_residual_pct)}) = ${fmtPct(1/(1+p.valor_residual_pct), 1)} del precio.` },
+  { k:"valor_residual_pct",   grp:"veh",  label:"Valor residual",           suf:"%", pct:true, dec:2, hint: p => `Residual = precio ÷ (1 + ${fmtPct(p.valor_residual_pct)}) = ${fmtPct(1/(1+p.valor_residual_pct), 1)} del precio` },
   { k:"service_cada_km",      grp:"mant", label:"Service cada",             suf:"km",    dec:0 },
-  { k:"cubiertas_cambio_km",  grp:"mant", label:"Cambio de cubiertas cada", suf:"km",    dec:0 },
-  { k:"cubiertas_por_cambio", grp:"mant", label:"Cubiertas por cambio",     suf:"u.",    dec:0 },
-  { k:"rep_menores_pct",      grp:"mant", label:"Reparaciones menores",     suf:"%", pct:true, dec:2 },
-  { k:"otras_rep_pct",        grp:"mant", label:"Otras reparaciones",       suf:"%", pct:true, dec:2, hint:"Reparaciones: % del precio repartido en los años de amortización." },
-  { k:"seguro_pct",           grp:"imp",  label:"Seguro",                   suf:"%", pct:true, dec:2, hint:"Por mes = precio × % ÷ 6." },
-  { k:"patente_pct",          grp:"imp",  label:"Patente (mensual)",        suf:"%", pct:true, dec:3 },
+  { k:"cubiertas_cambio_km",  grp:"mant", label:"Cambio cubiertas", suf:"km", tip:"Kilómetros entre cada cambio de cubiertas.",    dec:0 },
+  { k:"cubiertas_por_cambio", grp:"mant", label:"Cubiertas x cambio", suf:"u.",    dec:0 },
+  { k:"rep_menores_pct",      grp:"mant", label:"Repar. menores", suf:"%", pct:true, dec:2, tip:"% del precio repartido en los años de amortización." },
+  { k:"otras_rep_pct",        grp:"mant", label:"Otras repar.", suf:"%", pct:true, dec:2, tip:"% del precio repartido en los años de amortización." },
+  { k:"seguro_pct",           grp:"imp",  label:"Seguro",                   suf:"%", pct:true, dec:2, tip:"Por mes = precio × % ÷ 6" },
+  { k:"patente_pct",          grp:"imp",  label:"Patente mensual", suf:"%", pct:true, dec:3 },
 ];
 const GRUPOS_VAR = [
   { k:"uso",  nombre:"Uso y combustible", color:"var(--c-comb)" },
@@ -534,7 +550,10 @@ function pantallaError(titulo, detalle){
 }
 
 /* ===================== Armado de la pantalla ===================== */
+function medirEncabezado(){ document.documentElement.style.setProperty("--hdr", $("header.top").offsetHeight + "px"); }
+window.addEventListener("resize", medirEncabezado);
 function armar(){
+  medirEncabezado();
   $("#app").innerHTML = `
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-sim" aria-controls="p-sim" aria-selected="${state.tab==="sim"}">Simulación</button>
@@ -544,15 +563,14 @@ function armar(){
     <div class="simgrid">
       <div class="side">
         <details class="box" id="boxVars" open>
-          <summary>Variables del simulador</summary>
-          <div class="inner"><div class="vars" id="vars"></div></div>
-        </details>
-        <details class="box" id="boxFuels" open>
-          <summary>Precios de referencia</summary>
+          <summary>Variables y precios de referencia</summary>
           <div class="inner">
-            <p class="note">Precio del litro de cada combustible. Cada modelo usa uno.</p>
-            <div id="fuels"></div>
-            <button class="btn ghost sm" type="button" id="btnAddFuel">+ Agregar combustible</button>
+            <div class="vars" id="vars"></div>
+            <div class="fuels">
+              <div class="flbl">Precio del litro</div>
+              <div id="fuels"></div>
+              <button class="linkbtn" type="button" id="btnAddFuel">+ Agregar combustible</button>
+            </div>
           </div>
         </details>
       </div>
@@ -566,7 +584,6 @@ function armar(){
         <div class="aviso" id="simAviso" role="status" hidden></div>
         <div class="legend" id="legend"></div>
         <div class="tablebox"><table id="simTable"></table></div>
-        <p class="note" style="font-size:12.5px;color:var(--ink-3);margin:10px 2px 0">Montos por mes con el recorrido indicado. Tocá una fila para ver cómo se calcula cada concepto.</p>
       </div>
     </div>
   </section>
@@ -585,7 +602,7 @@ function armar(){
   $("#btnCsv").onclick = exportarCsv;
   $("#btnAddFuel").onclick = agregarCombustible;
   $("#btnAddModel").onclick = () => agregarModelo();
-  if(matchMedia("(max-width:720px)").matches){ $("#boxVars").open = false; $("#boxFuels").open = false; }
+  if(matchMedia("(max-width:720px)").matches){ $("#boxVars").open = false; }
 
   renderVars(); renderFuels(); renderLegend(); renderSim(); renderMod();
   actualizarEstado();
@@ -631,16 +648,18 @@ function renderVars(){
     <div class="vgrp"><h4><i style="background:${g.color}"></i>${esc(g.nombre)}</h4>
     ${VARIABLES.filter(v => v.grp === g.k).map(v => `
     <div class="var">
-      <label for="v-${v.k}">${esc(v.label)}</label>
+      <label for="v-${v.k}" title="${esc(v.label + (v.tip ? ": " + v.tip : ""))}">${esc(v.label)}${v.tip ? ` <span class="tip" aria-hidden="true">ⓘ</span>` : ""}</label>
       <div class="inp"><input id="v-${v.k}" data-key="v-${v.k}" inputmode="decimal" autocomplete="off"><span class="suf">${esc(v.suf)}</span></div>
-      ${v.hint ? `<div class="hint" id="h-${v.k}"></div>` : ""}
-    </div>`).join("")}</div>`).join("");
+    </div>`).join("")}
+    ${VARIABLES.filter(v => v.grp === g.k && v.hint).map(v => `<div class="hint" id="h-${v.k}"></div>`).join("")}</div>`).join("");
   for(const v of VARIABLES){
     const el = $(`#v-${v.k}`);
     campoNum(el, () => P[v.k], n => { P[v.k] = n; }, { pct:v.pct, maxDec:v.dec, positivo: ["recorrido_mes","km_litro","amortizacion_anios","service_cada_km","cubiertas_cambio_km"].includes(v.k) });
     el.dataset.saved = String(v.pct ? +(S[v.k]*100).toFixed(8) : S[v.k]);
     el.addEventListener("input", () => el.classList.toggle("changed", Math.abs(P[v.k] - S[v.k]) > 1e-12 || el.classList.contains("invalid")));
   }
+  // Los precios del combustible van dentro del grupo "Uso y combustible"
+  $("#vars .vgrp").appendChild($(".fuels"));
   actualizarHints();
 }
 function actualizarHints(){
@@ -700,7 +719,8 @@ function agregarCombustible(){
 
 /* ---------- Simulación ---------- */
 function renderLegend(){
-  $("#legend").innerHTML = Object.values(CATS).map(c => `<span><i style="background:${c.color}"></i>${esc(c.nombre)}</span>`).join("");
+  $("#legend").innerHTML = Object.values(CATS).map(c => `<span><i style="background:${c.color}"></i>${esc(c.nombre)}</span>`).join("")
+    + `<span class="legnote">Tocá una fila para ver el cálculo</span>`;
 }
 function filasSim(){
   const { params:P, fuels:F, models:M } = state.cur;
@@ -778,7 +798,7 @@ function renderSim(){
     const kmlPropio = m.km_litro != null && m.km_litro > 0;
     html += `<tr class="row" data-id="${esc(m.id)}" tabindex="0">
       <td class="anio">${esc(m.anio)}${m.anio >= anioActual ? `<span class="tag new">0 km</span>` : ""}${!r.fuel ? `<span class="tag warn">sin combustible</span>` : ""}${!(m.precio_vehiculo > 0) ? `<span class="tag warn">sin precio</span>` : ""}${kmlPropio ? `<span class="tag" style="background:var(--mute-bg);color:var(--ink-2)">${fmtN(m.km_litro,1)} km/L</span>` : ""}</td>
-      <td class="num ckm">${fmt$(r.km, 2)}${antes != null ? delta(r.km, antes) : ""}</td>
+      <td class="num ckm">${antes != null ? delta(r.km, antes) : ""}${fmt$(r.km, 2)}</td>
       <td class="barcell"><div class="bar" role="img" aria-label="Composición del costo">${segs}</div></td>
       <td class="num hide-m">${fmt$(r.mes)}</td>
       <td class="num hide-m">${fmt$(m.precio_vehiculo)}</td>
