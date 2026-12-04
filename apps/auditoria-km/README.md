@@ -4,7 +4,7 @@ Aplicación web para auditar los kilómetros de la flota comparando, por vehícu
 
 | Fuente | Tabla | Qué aporta |
 |---|---|---|
-| Gestión Vehicular | `gv_indicadores_mensuales` | Km recorridos cargados en la planilla mensual |
+| Informe GV | `gv_indicadores_mensuales` | Km recorridos cargados en la planilla mensual |
 | GPS | `gps_reportes` | Distancia informada por el equipo GPS |
 | Odómetro YPF | `ypf_consumos` | Diferencia de odómetro entre cargas de combustible |
 
@@ -12,11 +12,11 @@ Es HTML y JavaScript puro, sin build, igual que `indicadores_gv` y `gps_resumen_
 
 ## Qué hace
 
-- **Vehículo y mes**: tabla con los km de las tres fuentes, la diferencia de Gestión contra la referencia, un estado y el motivo. Se ordena por gravedad.
+- **Vehículo y mes**: tabla con los km de las tres fuentes, el km de referencia por consenso, la diferencia del Informe GV contra esa referencia, un estado y el motivo. Se ordena por gravedad.
 - **Matriz por vehículo**: patentes × meses coloreadas según el resultado, con los vehículos más problemáticos arriba.
 - **Desvíos por tipo**: los casos agrupados por tipo de problema.
 - **Detalle de vehículo** (clic en cualquier fila o celda): gráfico de las tres fuentes mes a mes y todas las cargas de YPF con su odómetro, marcando cuáles se usaron y cuáles se descartaron.
-- **Registros con más de 15.000 km**: aviso arriba de todo con el total de registros que superan ese máximo en cada base. En Gestión y GPS se cuentan los meses con más de 15.000 km; en YPF, los meses en que la diferencia de odómetro entre la primera y la última carga del mes del mismo vehículo supera 15.000 km. Cada base tiene su detalle desplegable con la tabla donde corregir el dato. Esos registros no se modifican en Supabase: se muestran con su valor original y no se usan en los totales ni como referencia. El máximo se cambia en la constante `MAX_KM_REGISTRO` de `index.html`.
+- **Registros con más de 15.000 km**: aviso arriba de todo con el total de registros que superan ese máximo en cada base. En el Informe GV y el GPS se cuentan los meses con más de 15.000 km; en YPF, los meses en que la diferencia de odómetro entre la primera y la última carga del mes del mismo vehículo supera 15.000 km. Cada base tiene su detalle desplegable con la tabla donde corregir el dato. Esos registros no se modifican en Supabase: se muestran con su valor original y no se usan en los totales ni como referencia. El máximo se cambia en la constante `MAX_KM_REGISTRO` de `index.html`.
 - **Exportar CSV** con lo filtrado, listo para abrir en Excel (separador `;` y coma decimal).
 - **Uso en celular**: en pantallas chicas la tabla se convierte en tarjetas, los filtros se pliegan detrás del botón "Filtros" y el detalle de vehículo ocupa toda la pantalla.
 - **Instalable como app** en Android, iPhone y computadora, con ícono propio y ventana sin barra del navegador.
@@ -32,22 +32,31 @@ La app tiene que estar publicada en una dirección `https` (Vercel o GitHub Page
 
 Cuando publiques cambios importantes, subí el número de `VERSION` en `sw.js` para que los dispositivos que ya la instalaron descarguen la versión nueva.
 
-### Referencia y estados
+### Referencia por consenso y estados
 
-El **km de referencia** de cada mes es el del GPS. Se reemplaza por el odómetro de YPF cuando el GPS informa 0 horas de motor (equipo sin señal de encendido) o está marcado atípico, siempre que el odómetro cubra al menos el 90 % del mes.
+Ninguna fuente se toma como verdad absoluta: el **km de referencia** de cada mes sale del acuerdo entre las fuentes. Se calcula en la app, así que no hace falta cambiar nada en Supabase (la columna `km_referencia` de la vista ya no se usa).
+
+1. **Fuentes válidas.** Se descartan los registros de más de 15.000 km, el Informe GV con más de 30 km/L, el GPS sin horas de motor o marcado atípico y el odómetro de YPF que cubre menos del 90 % del mes.
+2. **Comparación de a pares.** Dos fuentes coinciden si difieren menos que la tolerancia; si una de las dos es el odómetro de YPF se suma su margen de ±10 %. Si las tres coinciden, la referencia es la mediana. Si dos coinciden y la tercera no, el error es de la tercera, sea cual sea, y la referencia es el promedio de las dos.
+3. **Desempate por combustible.** Si no hay acuerdo, se estima el km del mes con los litros cargados (YPF, o los del Informe GV si no hay) por el km/L habitual del vehículo: la mediana de los meses en que las fuentes coincidieron (por vehículo con 3 meses o más; si no, por modelo o de toda la flota). La fuente que cae dentro del ±20 % de esa estimación es la correcta y las que quedan afuera tienen error.
+4. **Fuente más confiable.** Si tampoco alcanza, se toma como referencia la fuente que menos falla en ese vehículo, sin marcar error a las demás, y el mes queda "Sin consenso" para revisar a mano.
+
+En el detalle de cada vehículo se ve la **confiabilidad de cada fuente**: en cuántos de los meses comparados no coincidió con las demás.
 
 | Estado | Significado |
 |---|---|
-| Más de 15.000 km | Gestión o GPS informan más de 15.000 km en el mes. Error de carga; no se usa en totales. |
-| Imposible | Los km de Gestión darían más de 30 km por litro. Suele ser el odómetro cargado como km. |
-| Litros sin km | Gestión tiene litros pero menos de 50 km. |
-| Falta en Gestión | El GPS u odómetro registran recorrido y Gestión no. |
-| Desvío Gestión | Gestión difiere de la referencia más que la tolerancia, o registra km con el vehículo parado. |
-| Desvío GPS / YPF | El GPS y el odómetro no coinciden: posible falla del equipo. |
-| GPS sin encendido | El GPS informa 0 horas de motor. |
-| GPS atípico | El reporte GPS fue marcado atípico al importarlo. |
-| Sin referencia | Hay km en Gestión pero nada contra qué verificarlos. |
-| Coincide | Diferencia dentro de la tolerancia. |
+| Más de 15.000 km | Informe GV o GPS informan más de 15.000 km en el mes. Error de carga; no se usa en totales. |
+| Imposible | Los km del Informe GV darían más de 30 km por litro. Suele ser el odómetro cargado como km. |
+| Litros sin km | El Informe GV tiene litros pero menos de 50 km. |
+| Falta en Informe GV | La referencia registra recorrido y el Informe GV no tiene el mes. |
+| Error Informe GV | GPS y odómetro coinciden (o el combustible lo confirma) y el Informe GV no. |
+| Error GPS | Informe GV y odómetro coinciden (o el combustible lo confirma) y el GPS no: revisar el equipo. |
+| Error odómetro YPF | Informe GV y GPS coinciden y el odómetro de YPF no. |
+| Sin consenso | Las fuentes no coinciden y no se puede decidir cuál falla, o fallan dos a la vez. |
+| GPS sin encendido | El GPS informa 0 horas de motor; no se usa en el consenso. |
+| GPS atípico | El reporte GPS fue marcado atípico al importarlo; no se usa en el consenso. |
+| Sin referencia | Hay km en el Informe GV pero ninguna otra fuente; solo se compara con el combustible. |
+| Coincide | Las fuentes válidas coinciden dentro de la tolerancia. |
 
 La tolerancia (15 % por defecto) se ajusta en pantalla.
 
