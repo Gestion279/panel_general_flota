@@ -3,7 +3,7 @@
    la red y, si no hay conexión, muestra la última copia guardada.
    No toca nada de las aplicaciones: cada una tiene su propia carpeta y
    su propio service worker. Al publicar cambios en la portada, subí VERSION. */
-const VERSION = "panel-general-v4";
+const VERSION = "panel-general-v5";
 const APPS = ["/gps-consumos/", "/viajes-paradas/", "/neumaticos/", "/polizas/", "/auditoria-km/", "/indicadores-gv/", "/simulador-costo-km/"];
 const SHELL = [
   "/", "/index.html", "/manifest.webmanifest", "/icons/emblema.svg",

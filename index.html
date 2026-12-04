@@ -115,7 +115,7 @@
   .emblema {
     position: absolute;
     left: 50%;
-    top: 59.7%;
+    top: 63.2%;                /* = CY / H */
     width: 36.5%;
     transform: translate(-50%, -50%);
     display: grid;
@@ -166,6 +166,7 @@
     object-fit: contain;
     display: block;
   }
+  .lleno .nodo img { width: 100% !important; height: 100% !important; object-fit: cover; }
   .app .texto {
     position: absolute;
     width: min(190px, 16vw);
@@ -192,6 +193,7 @@
   .app[data-lado="der"] .texto { left: calc(100% + 14px); top: 50%; transform: translateY(-50%); text-align: left; }
   .app[data-lado="arriba-izq"] .texto { right: calc(100% + 12px); top: 4%; text-align: right; }
   .app[data-lado="arriba-der"] .texto { left: calc(100% + 12px); top: 4%; text-align: left; }
+  .app[data-lado="arriba"] .texto { left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); text-align: center; width: min(320px, 30vw); }
 
   .app:hover .nodo { transform: scale(1.07); border-color: var(--rojo); }
   .app:hover .nombre, .app:focus-visible .nombre { color: var(--rojo); }
@@ -323,6 +325,7 @@
       list-style: none;
     }
     .grilla li { display: flex; }
+    .grilla li:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .grilla a {
       flex: 1;
       display: flex;
@@ -399,6 +402,7 @@
      termina abajo a la derecha.
      Para sumar una app: agregar la carpeta en apps/, su ícono en
      icons/apps/ y una línea acá. El arco se reparte solo.
+     lleno: true → el ícono tiene fondo propio y ocupa todo el círculo.
   --------------------------------------------------------------- */
   const APPS = [
     { carpeta: "auditoria-km",   nombre: "Auditoría de km",    detalle: "Km de Gestión, GPS y odómetro YPF comparados" },
@@ -407,14 +411,14 @@
     { carpeta: "gps-consumos",   nombre: "GPS y litros YPF",   detalle: "Resumen GPS y consumos de combustible" },
     { carpeta: "neumaticos",     nombre: "Neumáticos",         detalle: "Historial de cambios por patente" },
     { carpeta: "indicadores-gv", nombre: "Indicadores GV",     detalle: "Indicadores mensuales de gestión vehicular" },
-    { carpeta: "simulador-costo-km", nombre: "Costo por km",   detalle: "Simulador de costo por km de cada modelo" },
+    { carpeta: "simulador-costo-km", nombre: "Costo por km",   detalle: "Simulador de costo por km de cada modelo", lleno: true },
   ];
 
   document.documentElement.classList.add("js");
 
   /* Geometría del arco, en las unidades del viewBox (1040 × 620) */
   const W = 1040, H = 620;
-  const CX = 520, CY = 370, R = 272;
+  const CX = 520, CY = 392, R = 272;
   const DESDE = 212, HASTA = -32;           // grados: 0 = derecha, sentido antihorario
 
   const escenario = document.getElementById("escenario");
@@ -431,6 +435,7 @@
   const paso = APPS.length > 1 ? (DESDE - HASTA) / (APPS.length - 1) : 0;
   const ladoDe = (g) => {
     const x = Math.cos(rad(g));
+    if (Math.abs(x) < 0.2) return "arriba";
     if (Math.sin(rad(g)) > 0.75) return x < 0 ? "arriba-izq" : "arriba-der";
     return x < 0 ? "izq" : "der";
   };
@@ -442,7 +447,7 @@
     const p = punto(g);
 
     const nodo = document.createElement("a");
-    nodo.className = "app";
+    nodo.className = "app" + (a.lleno ? " lleno" : "");
     nodo.href = destino(a);
     nodo.dataset.lado = ladoDe(g);
     nodo.style.setProperty("--x", `${(p.x / W) * 100}%`);
@@ -457,7 +462,7 @@
 
     const li = document.createElement("li");
     li.innerHTML =
-      `<a href="${destino(a)}"><span class="nodo"><img src="${icono(a)}" alt="" width="256" height="256"></span>` +
+      `<a href="${destino(a)}"${a.lleno ? ' class="lleno"' : ""}><span class="nodo"><img src="${icono(a)}" alt="" width="256" height="256"></span>` +
       `<span class="nombre"></span><span class="detalle"></span></a>`;
     li.querySelector(".nombre").textContent = a.nombre;
     li.querySelector(".detalle").textContent = a.detalle;
