@@ -1,6 +1,6 @@
 // Service worker: permite instalar la app y abrirla aunque la red falle.
 // Los datos (Supabase) nunca se guardan en caché: siempre se piden en vivo.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `neumaticos-${VERSION}`;
 const SHELL = [
   './',
