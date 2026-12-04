@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de costo por km</title>
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B242D" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Costo x km">
+<meta name="description" content="Costo mensual y por km de cada modelo de la flota, con variables y precios de referencia editables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --paper:#EEF1F3; --surface:#FFFFFF; --sunken:#E3E8EC; --soft:#F4F6F8;
+  --ink:#1E2A36; --ink-2:#4A5866; --ink-3:#5F6B77; --rule:#D5DCE2;
+  --brand:#003676; --accent:#2D6CA8;
+  /* categorías de costo */
+  --c-veh:#1F4E8C; --c-comb:#C0560E; --c-mant:#13705C; --c-imp:#8F5C0F;
+  --bad:#B83A2B; --bad-bg:#F6E1DD; --warn:#9A6A00; --warn-bg:#F6ECD2;
+  --ok:#3F7444; --ok-bg:#E2EEDF; --mute-bg:#E8ECEF; --new-bg:#E4EEF7;
+  --edit-bg:#FFF8E1;
+  --focus:#2D6CA8;
+  --font:"Archivo", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --paper:#131A21; --surface:#1B242D; --sunken:#2A3642; --soft:#202A34;
+    --ink:#E4E9ED; --ink-2:#B3BEC8; --ink-3:#97A3AE; --rule:#33404C;
+    --brand:#8DB8EA; --accent:#6AA6DD;
+    --c-veh:#6FA0DF; --c-comb:#E8884A; --c-mant:#3DB394; --c-imp:#D9A54A;
+    --bad:#E0715F; --bad-bg:#3A2420; --warn:#D9A93F; --warn-bg:#352C17;
+    --ok:#7FB585; --ok-bg:#1F3022; --mute-bg:#232E38; --new-bg:#1B2D40;
+    --edit-bg:#2E2915; --focus:#5B9BD5;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.wrap{max-width:1440px;margin:0 auto;padding:0 20px}
+[hidden]{display:none !important}
+
+/* Encabezado (deja lugar al botón redondo de "volver al panel") */
+header.top{padding:calc(14px + env(safe-area-inset-top,0px)) 0 12px;border-bottom:1px solid var(--rule);background:var(--surface);position:sticky;top:0;z-index:10}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-left:76px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:44px;height:44px;flex:none}
+h1{margin:0;font-size:28px;font-weight:700;font-stretch:72%;letter-spacing:.2px;line-height:1}
+.subtitle{margin:4px 0 0;color:var(--ink-2);font-size:13.5px}
+.hright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.estado{font-size:13px;color:var(--ink-3);display:flex;gap:8px;align-items:center}
+.estado .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);display:inline-block;flex:none}
+.estado.ok .dot{background:var(--ok)} .estado.err .dot{background:var(--bad)} .estado.dirty .dot{background:var(--warn)}
+.estado.dirty{color:var(--warn);font-weight:600}
+.btn{height:36px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:4px;padding:0 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (prefers-color-scheme: dark){ .btn.primary{color:#0E1A26} }
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-size:13px}
+.offline{background:var(--warn-bg);color:var(--warn);font-size:13.5px;padding:8px 20px;text-align:center}
+
+/* Pestañas */
+.tabs{display:flex;gap:4px;padding-top:14px;border-bottom:1px solid var(--rule)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;color:var(--ink-2);font-weight:600}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.tab .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--mute-bg);color:var(--ink-2);font-size:12px;line-height:20px;text-align:center}
+.panel{padding:16px 0 48px}
+
+/* Simulación: variables a la izquierda, resultados a la derecha */
+.simgrid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+.box{background:var(--surface);border:1px solid var(--rule);border-radius:4px}
+.box + .box{margin-top:14px}
+.box > summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:650;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.box > summary::-webkit-details-marker{display:none}
+.box > summary::after{content:"▾";color:var(--ink-3);font-size:13px}
+.box:not([open]) > summary::after{content:"▸"}
+.box .inner{padding:0 16px 14px}
+.box .note{font-size:12.5px;color:var(--ink-3);margin:0 0 10px}
+.vars{display:grid;gap:10px}
+.var{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:2px 10px;align-items:center}
+.var label{font-size:13.5px;color:var(--ink)}
+.var .hint{grid-column:1/-1;font-size:11.5px;color:var(--ink-3);line-height:1.35}
+.inp{position:relative;display:flex;align-items:center}
+.inp input{width:100%;height:34px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums}
+.inp .pre{position:absolute;left:8px;color:var(--ink-3);font-size:13px;pointer-events:none}
+.inp .suf{margin-left:6px;color:var(--ink-3);font-size:12.5px;min-width:30px}
+.inp input.pre-pad{padding-left:20px}
+input.changed,select.changed{background:var(--edit-bg);border-color:var(--warn)}
+input.invalid{border-color:var(--bad);background:var(--bad-bg)}
+.fuel{display:grid;grid-template-columns:minmax(0,1fr) 128px 28px;gap:8px;align-items:center;margin-bottom:8px}
+.fuel input.nombre{height:34px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 8px;min-width:0}
+.iconbtn{width:28px;height:28px;border:0;background:none;color:var(--ink-3);cursor:pointer;border-radius:4px;font-size:15px;line-height:1}
+.iconbtn:hover{background:var(--sunken);color:var(--ink)}
+.iconbtn.del:hover{color:var(--bad)}
+.iconbtn:disabled{opacity:.3;cursor:default;background:none}
+
+/* Barra de resultados */
+.rbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-bottom:12px}
+.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2)}
+.f select{height:36px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 10px;min-width:200px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink);height:36px}
+.spacer{flex:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink-2);margin:0 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
+
+/* Tablas */
+.tablebox{overflow-x:auto;background:var(--surface);border:1px solid var(--rule);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{background:var(--surface);text-align:left;font-weight:600;color:var(--ink-2);padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;vertical-align:bottom}
+th.num{text-align:right}
+td{padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:middle;white-space:nowrap}
+tr.grp td{background:var(--soft);font-weight:700;font-size:13px;letter-spacing:.3px;padding:8px 10px;color:var(--ink)}
+tr.grp td small{font-weight:500;color:var(--ink-3);margin-left:8px;letter-spacing:0}
+#simTable tbody tr.row{cursor:pointer}
+@media (hover:hover){ #simTable tbody tr.row:hover td{background:var(--sunken)} }
+td.anio{font-weight:650}
+td.ckm{font-size:16px;font-weight:700;font-stretch:85%}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11.5px;font-weight:650;white-space:nowrap;margin-left:6px;vertical-align:1px}
+.tag.new{background:var(--new-bg);color:var(--accent)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.bar{display:flex;height:14px;border-radius:2px;overflow:hidden;background:var(--sunken);min-width:180px}
+.bar i{display:block;height:100%}
+.bar i + i{border-left:1px solid var(--surface)}
+td.barcell{width:36%}
+.det{display:none}
+.showdet .det{display:table-cell}
+.showdet td.barcell{display:none} .showdet th.barcell{display:none}
+th.det,td.det{color:var(--ink-2)}
+th small{display:block;font-weight:400;color:var(--ink-3);font-size:11px}
+
+/* Edición de modelos */
+.mbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.mbar p{margin:0;font-size:13px;color:var(--ink-2);flex:1;min-width:240px}
+#modTable td{padding:5px 6px}
+#modTable th{padding:8px 6px}
+#modTable input,#modTable select{height:32px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 7px;width:100%;min-width:0}
+#modTable input.n{text-align:right;font-variant-numeric:tabular-nums}
+#modTable .w-anio{width:74px} #modTable .w-comb{min-width:140px}
+#modTable .w-kml{width:78px} #modTable .w-p{min-width:120px}
+#modTable td.calc{font-weight:700;color:var(--ink)}
+#modTable td.upd{font-size:12px;color:var(--ink-3)}
+#modTable td.acc{white-space:nowrap}
+tr.grp td .btn{margin-left:10px;vertical-align:middle}
+#modTable tr.grp td{padding:8px 6px}
+#modTable input.gname{width:260px;max-width:100%;font-weight:700;letter-spacing:.3px;text-transform:uppercase;height:34px}
+#modTable .gcount{font-weight:500;color:var(--ink-3);font-size:12.5px;margin-left:8px}
+tr.nuevo td{background:var(--new-bg)}
+
+/* Detalle */
+.scrim{position:fixed;inset:0;background:rgba(10,16,22,.45);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--surface);z-index:21;overflow-y:auto;box-shadow:-8px 0 24px rgba(0,0,0,.18);padding:calc(18px + env(safe-area-inset-top,0px)) 24px calc(30px + env(safe-area-inset-bottom,0px))}
+.drawer h2{margin:0;font-size:28px;font-weight:700;font-stretch:72%;padding-right:90px}
+.drawer .meta{color:var(--ink-2);font-size:13.5px;margin:4px 0 14px}
+.drawer .close{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:18px}
+.drawer h3{font-size:15px;margin:22px 0 8px;font-weight:650}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 4px}
+.kpis div{border-top:3px solid var(--brand);padding-top:6px}
+.kpis b{display:block;white-space:nowrap;font-size:24px;font-weight:700;font-stretch:80%;font-variant-numeric:tabular-nums}
+.kpis span{font-size:12.5px;color:var(--ink-2)}
+.brk td{white-space:normal} .brk td.num{white-space:nowrap}
+.brk td.fx{font-size:12px;color:var(--ink-3);min-width:220px;display:table-cell}
+.brk td .sw{float:left;width:10px;height:10px;border-radius:2px;margin:5px 7px 0 0}
+.brk tr.tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.brk tr.sub td{color:var(--ink-3);font-size:12.5px}
+
+/* Estados vacíos */
+.empty{padding:40px 20px;text-align:center;color:var(--ink-2);background:var(--surface);border:1px dashed var(--rule);border-radius:4px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.loading{padding:60px 0;text-align:center;color:var(--ink-2)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:6px;font-size:14px;z-index:40;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.toast.err{background:var(--bad);color:#fff}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--surface);border-radius:12px 12px 0 0;padding:20px 22px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px rgba(0,0,0,.2)}
+.sheet h2{margin:0 0 8px;font-size:20px;font-stretch:80%}
+.sheet p{color:var(--ink-2);margin:0 0 16px}
+
+/* Pantallas medianas */
+@media (max-width:1100px){
+  .simgrid{grid-template-columns:minmax(0,1fr)}
+  .side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .box + .box{margin-top:0}
+}
+/* Celular */
+@media (max-width:720px){
+  .wrap{padding:0 14px}
+  header.top{padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px}
+  header.top .wrap{padding-left:68px;gap:8px 10px}
+  .brand img{width:34px;height:34px}
+  h1{font-size:21px}
+  .subtitle{display:none}
+  .hright{width:100%;justify-content:flex-end}
+  .hright .estado{margin-right:auto}
+  .btn{height:40px}
+  .btn.install{display:none}
+  .side{grid-template-columns:minmax(0,1fr)}
+  .var{grid-template-columns:minmax(0,1fr) 150px}
+  .inp input,.fuel input.nombre{height:40px;font-size:16px}
+  .tab{flex:1;padding:10px 8px}
+  .rbar .f{flex:1} .f select{min-width:0;width:100%;height:40px;font-size:16px}
+  .rbar .chk,#btnCsv{display:none}
+  .showdet .det{display:none} .showdet td.barcell,.showdet th.barcell{display:table-cell}
+  td.barcell{width:auto} .bar{min-width:90px}
+  .hide-m{display:none}
+  /* Modelos como tarjetas */
+  #modTable thead{display:none}
+  #modTable,#modTable tbody{display:block}
+  #modTable tr.row{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:12px;border-bottom:1px solid var(--rule)}
+  #modTable tr.row td{border:0;padding:0;white-space:normal}
+  #modTable tr.row td::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--ink-3);margin-bottom:2px}
+  #modTable tr.row td.wide{grid-column:1/-1}
+  #modTable tr.grp{display:block}
+  #modTable tr.grp td{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  #modTable tr.grp td .btn{margin-left:auto}
+  #modTable input.gname{width:100%}
+  #modTable input,#modTable select{height:40px;font-size:16px}
+  .drawer{padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(30px + env(safe-area-inset-bottom,0px))}
+  .drawer h2{font-size:24px}
+  .kpis b{font-size:19px}
+  .brk td.fx,.brk th.fx{display:none}
+  .drawer .dhead{padding-left:66px}
+  .kpis{gap:8px} .kpis b{font-size:17px}
+}
+@media print{
+  header.top{position:static} .tabs,.rbar .btn,.side{display:none}
+  .simgrid{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="44" height="44">
+      <div>
+        <h1>Simulador de costo por km</h1>
+        <p class="subtitle">Costo mensual y por km de cada modelo, con precios ACARA y de referencia</p>
+      </div>
+    </div>
+    <div class="hright">
+      <div class="estado" id="estado" role="status"><span class="dot"></span><span id="estadoTxt">Conectando…</span></div>
+      <button class="btn ghost" id="btnDescartar" type="button" hidden>Descartar</button>
+      <button class="btn primary" id="btnGuardar" type="button" disabled>Guardar</button>
+      <button class="btn ghost install" id="btnInstall" type="button" hidden>Instalar app</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+  <div class="loading">Cargando datos de Supabase…</div>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="dTitle"></aside>
+<div class="scrim" id="iosScrim" hidden></div>
+<div class="sheet" id="iosSheet" hidden role="dialog" aria-labelledby="iosTitle">
+  <h2 id="iosTitle">Instalar en iPhone o iPad</h2>
+  <p>En Safari, tocá el botón Compartir (el cuadrado con la flecha hacia arriba) y elegí <b>Agregar a inicio</b>.</p>
+  <button class="btn" type="button" id="iosOk">Entendido</button>
+</div>
+
+<script>
+"use strict";
+/* ===================== Configuración ===================== */
+/* Conexión del proyecto, la misma que usan las demás apps del panel. Nunca la service_role. */
+const SUPABASE_URL = "https://oixzkvkybqexvrzwzwis.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9peHprdmt5YnFleHZyend6d2lzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4NTUxNzEsImV4cCI6MjEwNDQzMTE3MX0.BTghtY8mZkyrK2y-kZXMb1aIecptX3OHOpNFqUBMzP4";
+const LS_DATA = "simkm_datos";       // última copia descargada, para abrir sin conexión
+
+/* Variables del simulador. pct: se muestra en % y se guarda como fracción. */
+const VARIABLES = [
+  { k:"recorrido_mes",        label:"Recorrido por mes",          suf:"km",    dec:0 },
+  { k:"km_litro",             label:"Km por litro",               suf:"km/L",  dec:1, hint:"General. Cada modelo puede tener el suyo." },
+  { k:"amortizacion_anios",   label:"Amortización",               suf:"años",  dec:1 },
+  { k:"valor_residual_pct",   label:"Valor residual",             suf:"%", pct:true, dec:2, hint: p => `Residual = precio ÷ (1 + ${fmtPct(p.valor_residual_pct)}) → ${fmtPct(1/(1+p.valor_residual_pct))} del precio.` },
+  { k:"seguro_pct",           label:"Seguro",                     suf:"%", pct:true, dec:2, hint:"Por mes = precio × % ÷ 6." },
+  { k:"patente_pct",          label:"Patente",                    suf:"%", pct:true, dec:3, hint:"Por mes = precio × %." },
+  { k:"rep_menores_pct",      label:"Reparaciones menores",       suf:"%", pct:true, dec:2, hint:"Del precio, repartido en los años de amortización." },
+  { k:"otras_rep_pct",        label:"Otras reparaciones",         suf:"%", pct:true, dec:2, hint:"Del precio, repartido en los años de amortización." },
+  { k:"service_cada_km",      label:"Service cada",               suf:"km",    dec:0 },
+  { k:"cubiertas_cambio_km",  label:"Cambio de cubiertas cada",   suf:"km",    dec:0 },
+  { k:"cubiertas_por_cambio", label:"Cubiertas por cambio",       suf:"u.",    dec:0 },
+];
+
+/* Conceptos del costo, en el orden de la planilla, con su categoría */
+const CATS = {
+  veh:  { nombre:"Vehículo",            color:"var(--c-veh)" },
+  comb: { nombre:"Combustible",         color:"var(--c-comb)" },
+  mant: { nombre:"Mantenimiento",       color:"var(--c-mant)" },
+  imp:  { nombre:"Seguro, patente y VTV", color:"var(--c-imp)" },
+};
+const CONCEPTOS = [
+  { k:"amort",     nombre:"Amortización",         cat:"veh"  },
+  { k:"service",   nombre:"Service",              cat:"mant" },
+  { k:"seguro",    nombre:"Seguro",               cat:"imp"  },
+  { k:"cubiertas", nombre:"Cubiertas",            cat:"mant" },
+  { k:"patente",   nombre:"Patente",              cat:"imp"  },
+  { k:"repMen",    nombre:"Reparaciones menores", cat:"mant" },
+  { k:"otrasRep",  nombre:"Otras reparaciones",   cat:"mant" },
+  { k:"comb",      nombre:"Combustible",          cat:"comb" },
+  { k:"vtv",       nombre:"VTV",                  cat:"imp"  },
+];
+
+/* ===================== Utilidades ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = {};
+const fmtN = (n, d=0) => Number.isFinite(n) ? (nf[d] ||= new Intl.NumberFormat("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d})).format(n) : "—";
+const fmt$ = (n, d=0) => Number.isFinite(n) ? "$ " + fmtN(n, d) : "—";
+const fmtPct = (f, d) => Number.isFinite(f) ? fmtN(f*100, d ?? (Math.abs(f*100 - Math.round(f*100)) < 1e-9 ? 0 : (Math.abs(f*1000 - Math.round(f*1000)) < 1e-9 ? 1 : 2))) + " %" : "—";
+// Formato para un campo editable: sin ceros de más
+const fmtEdit = (n, maxDec=2) => Number.isFinite(n) ? new Intl.NumberFormat("es-AR",{maximumFractionDigits:maxDec}).format(n) : "";
+/* Lee números escritos a la argentina: 34.510.000 · 2109,5 · 0,1 · también 2109.5 */
+function parseNum(s){
+  s = String(s ?? "").replace(/[\s$%]/g, "");
+  if(!s) return null;
+  if(s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+const anioActual = new Date().getFullYear();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+function toast(msg, err){
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : ""); t.setAttribute("role", err ? "alert" : "status"); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 6000 : 2800);
+}
+
+/* ===================== Cálculo (igual que la planilla) =====================
+   Valor residual   = precio ÷ (1 + valor residual %)
+   Amortización/mes = (precio − residual) ÷ años ÷ 12
+   Service/mes      = precio service ÷ (service cada km ÷ recorrido)
+   Seguro/mes       = precio × seguro % ÷ 6
+   Cubiertas/mes    = precio cubierta × cubiertas por cambio ÷ (cambio cada km ÷ recorrido)
+   Patente/mes      = precio × patente %
+   Reparaciones/mes = precio × % ÷ años ÷ 12   (menores y otras)
+   Combustible/mes  = recorrido ÷ km por litro × precio del litro
+   VTV/mes          = VTV ÷ 12
+   Costo por km     = suma de lo mensual ÷ recorrido                                    */
+function calcular(m, P, fuels){
+  const precio = +m.precio_vehiculo || 0, rec = +P.recorrido_mes, anios = +P.amortizacion_anios;
+  const fuel = fuels.find(f => f.codigo === m.combustible);
+  const kml = (m.km_litro != null && m.km_litro > 0) ? +m.km_litro : +P.km_litro;
+  const litro = fuel ? +fuel.precio_litro : NaN;
+  const residual = precio / (1 + +P.valor_residual_pct);
+  const c = {
+    amort:     (precio - residual) / anios / 12,
+    service:   (+m.precio_service || 0) / (+P.service_cada_km / rec),
+    seguro:    precio * +P.seguro_pct / 6,
+    cubiertas: (+m.precio_cubierta || 0) * +P.cubiertas_por_cambio / (+P.cubiertas_cambio_km / rec),
+    patente:   precio * +P.patente_pct,
+    repMen:    precio * +P.rep_menores_pct / anios / 12,
+    otrasRep:  precio * +P.otras_rep_pct / anios / 12,
+    comb:      rec / kml * litro,
+    vtv:       (+m.precio_vtv || 0) / 12,
+  };
+  const mes = Object.values(c).reduce((a, b) => a + b, 0);
+  const cat = {};
+  for(const x of CONCEPTOS) cat[x.cat] = (cat[x.cat] || 0) + c[x.k];
+  return { residual, c, cat, mes, km: mes / rec, anio: mes * 12, kml, litro, fuel };
+}
+
+/* ===================== Estado ===================== */
+const state = {
+  sb: null,
+  saved: null,           // lo último leído de Supabase: { params, fuels, models }
+  cur: null,             // lo que está en pantalla (se edita acá)
+  tab: "sim",
+  filtroModelo: "",
+  detalle: false,
+  invalid: new Set(),    // campos con error de formato
+  nuevos: new Set(),     // ids agregados en esta sesión (sin guardar)
+  offline: false,
+};
+const sortModels = list => list.slice().sort((a, b) =>
+  a.modelo.trim().localeCompare(b.modelo.trim(), "es", {sensitivity:"base"}) || (b.anio||0) - (a.anio||0));
+const grupos = models => {
+  const g = new Map();
+  for(const m of sortModels(models)){
+    const k = m.modelo.trim().toUpperCase() || "(SIN NOMBRE)";
+    if(!g.has(k)) g.set(k, []);
+    g.get(k).push(m);
+  }
+  return g;
+};
+const dirty = () => state.saved && JSON.stringify(normalizar(state.cur)) !== JSON.stringify(normalizar(state.saved));
+function normalizar(d){
+  return {
+    params: VARIABLES.map(v => +d.params[v.k]),
+    fuels: d.fuels.map(f => [f.codigo, f.nombre.trim(), +f.precio_litro]).sort(),
+    models: d.models.map(m => [m.id, m.modelo.trim(), +m.anio, m.combustible, m.km_litro == null ? null : +m.km_litro,
+      +m.precio_vehiculo, +m.precio_service, +m.precio_cubierta, +m.precio_vtv]).sort(),
+  };
+}
+
+/* ===================== Carga ===================== */
+function fetchCompatible(input, init = {}){
+  const opts = Object.assign({}, init);
+  if(opts.headers && typeof opts.headers.forEach === "function" && !Array.isArray(opts.headers)){
+    const h = {}; opts.headers.forEach((v, k) => { h[k] = v; }); opts.headers = h;
+  }
+  delete opts.signal;
+  return fetch(typeof input === "string" ? input : (input.url || String(input)), opts);
+}
+function setEstado(cls, txt){
+  const e = $("#estado"); e.className = "estado " + (cls || ""); $("#estadoTxt").textContent = txt;
+}
+let ultimoGuardado = null;
+function actualizarEstado(){
+  const d = dirty();
+  $("#btnGuardar").disabled = !d || state.offline;
+  $("#btnDescartar").hidden = !d;
+  if(d) setEstado("dirty", "Cambios sin guardar");
+  else if(state.offline) setEstado("err", ultimoGuardado ? `Sin conexión · datos del ${ultimoGuardado}` : "Sin conexión");
+  else setEstado("ok", ultimoGuardado ? `Guardado ${ultimoGuardado}` : "Al día");
+  const n = $("#tabModN"); if(n) n.textContent = state.cur.models.length;
+}
+const fechaCorta = t => new Date(t).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
+
+async function leer(){
+  const [p, f, m] = await Promise.all([
+    state.sb.from("simkm_parametros").select("*").eq("id", 1).maybeSingle(),
+    state.sb.from("simkm_combustibles").select("*").order("orden").order("nombre"),
+    state.sb.from("simkm_modelos").select("*"),
+  ]);
+  for(const r of [p, f, m]) if(r.error) throw r.error;
+  if(!p.data) throw new Error("simkm_parametros está vacía");
+  const params = {}; for(const v of VARIABLES) params[v.k] = Number(p.data[v.k]);
+  const fuels = f.data.map(x => ({ codigo:x.codigo, nombre:x.nombre, precio_litro:Number(x.precio_litro), orden:x.orden, actualizado_en:x.actualizado_en }));
+  const models = m.data.map(x => ({ id:x.id, modelo:x.modelo, anio:x.anio, combustible:x.combustible,
+    km_litro: x.km_litro == null ? null : Number(x.km_litro),
+    precio_vehiculo:Number(x.precio_vehiculo), precio_service:Number(x.precio_service),
+    precio_cubierta:Number(x.precio_cubierta), precio_vtv:Number(x.precio_vtv), actualizado_en:x.actualizado_en }));
+  const ts = [p.data.actualizado_en, ...f.data.map(x => x.actualizado_en), ...m.data.map(x => x.actualizado_en)].filter(Boolean).sort().pop();
+  return { params, fuels, models, ts };
+}
+
+async function iniciar(){
+  if(!window.supabase){ pantallaError("No se pudo cargar la app.", "Revisá la conexión a internet y volvé a intentar."); return; }
+  setEstado("", "Conectando…");
+  try{
+    state.sb ||= window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth:{ persistSession:false, autoRefreshToken:false, detectSessionInUrl:false },
+      global:{ fetch: fetchCompatible }
+    });
+    const d = await leer();
+    try { localStorage.setItem(LS_DATA, JSON.stringify({ t: Date.now(), d })); } catch(e){}
+    state.offline = false; $("#offline")?.remove();
+    cargarEnPantalla(d);
+  }catch(e){
+    const m = String((e && (e.message || e.details)) || e);
+    console.error("Simulador de costo por km:", e);
+    let copia = null;
+    try { copia = JSON.parse(localStorage.getItem(LS_DATA) || "null"); } catch(err){}
+    if(copia && copia.d){
+      state.offline = true;
+      const cuando = fechaCorta(copia.t);
+      $("#offline")?.remove();
+      $("header.top").insertAdjacentHTML("afterend", `<div class="offline" id="offline" role="status">${navigator.onLine ? "No se pudo conectar con Supabase." : "Sin conexión."} Estás viendo los datos descargados el ${cuando}; podés simular, pero no guardar. <button class="linkbtn" type="button" id="btnRetry">Reintentar</button></div>`);
+      $("#btnRetry").onclick = iniciar;
+      cargarEnPantalla(copia.d);
+      return;
+    }
+    if(/simkm_|does not exist|relation|PGRST20[025]|schema cache/i.test(m))
+      pantallaError("Faltan las tablas del simulador en Supabase.", "Ejecutá supabase/simulador_costo_km.sql en el SQL Editor del proyecto y volvé a intentar.");
+    else if(/JWT|apikey|Invalid API key|401/i.test(m))
+      pantallaError("La clave del proyecto no es válida.", "Revisá SUPABASE_ANON_KEY al comienzo del script en index.html.");
+    else if(!navigator.onLine || /Failed to fetch|NetworkError|network/i.test(m))
+      pantallaError("No hay conexión con Supabase.", "Revisá la conexión a internet y volvé a intentar.");
+    else pantallaError("No se pudieron cargar los datos.", m);
+  }
+}
+function cargarEnPantalla(d){
+  state.saved = { params:d.params, fuels:d.fuels, models:d.models };
+  state.cur = clone(state.saved);
+  state.invalid.clear(); state.nuevos.clear();
+  ultimoGuardado = d.ts ? fechaCorta(d.ts) : null;
+  armar();
+}
+function pantallaError(titulo, detalle){
+  setEstado("err", "Sin datos");
+  $("#app").innerHTML = `<div class="empty" style="margin-top:30px"><b>${esc(titulo)}</b>${esc(detalle)}<div style="margin-top:14px"><button class="btn" type="button" id="btnReintentar">Reintentar</button></div></div>`;
+  $("#btnReintentar").onclick = iniciar;
+}
+
+/* ===================== Armado de la pantalla ===================== */
+function armar(){
+  $("#app").innerHTML = `
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-sim" aria-controls="p-sim" aria-selected="${state.tab==="sim"}">Simulación</button>
+    <button class="tab" role="tab" id="tab-mod" aria-controls="p-mod" aria-selected="${state.tab==="mod"}">Modelos y precios<span class="n" id="tabModN"></span></button>
+  </nav>
+  <section class="panel" id="p-sim" role="tabpanel" aria-labelledby="tab-sim" ${state.tab==="sim"?"":"hidden"}>
+    <div class="simgrid">
+      <div class="side">
+        <details class="box" id="boxVars" open>
+          <summary>Variables del simulador</summary>
+          <div class="inner"><div class="vars" id="vars"></div></div>
+        </details>
+        <details class="box" id="boxFuels" open>
+          <summary>Precios de referencia</summary>
+          <div class="inner">
+            <p class="note">Precio del litro de cada combustible. Cada modelo usa uno.</p>
+            <div id="fuels"></div>
+            <button class="btn ghost sm" type="button" id="btnAddFuel">+ Agregar combustible</button>
+          </div>
+        </details>
+      </div>
+      <div>
+        <div class="rbar">
+          <label class="f">Modelo<select id="fModelo"></select></label>
+          <label class="chk"><input type="checkbox" id="chkDet" ${state.detalle?"checked":""}> Detalle por concepto</label>
+          <span class="spacer"></span>
+          <button class="btn ghost" type="button" id="btnCsv">Exportar CSV</button>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="tablebox"><table id="simTable"></table></div>
+        <p class="note" style="font-size:12.5px;color:var(--ink-3);margin:10px 2px 0">Montos por mes con el recorrido indicado. Tocá una fila para ver cómo se calcula cada concepto.</p>
+      </div>
+    </div>
+  </section>
+  <section class="panel" id="p-mod" role="tabpanel" aria-labelledby="tab-mod" ${state.tab==="mod"?"":"hidden"}>
+    <div class="mbar">
+      <p>Modelos 0 km y de los últimos años con sus precios. Los cambios quedan en pantalla hasta que tocás <b>Guardar</b>; al guardar se reemplazan los datos anteriores.</p>
+      <button class="btn" type="button" id="btnAddModel">+ Agregar modelo</button>
+    </div>
+    <div class="tablebox"><table id="modTable"></table></div>
+  </section>`;
+
+  $("#tab-sim").onclick = () => cambiarTab("sim");
+  $("#tab-mod").onclick = () => cambiarTab("mod");
+  $("#chkDet").onchange = e => { state.detalle = e.target.checked; renderSim(); };
+  $("#fModelo").onchange = e => { state.filtroModelo = e.target.value; renderSim(); };
+  $("#btnCsv").onclick = exportarCsv;
+  $("#btnAddFuel").onclick = agregarCombustible;
+  $("#btnAddModel").onclick = () => agregarModelo();
+  if(matchMedia("(max-width:720px)").matches){ $("#boxVars").open = false; $("#boxFuels").open = false; }
+
+  renderVars(); renderFuels(); renderLegend(); renderSim(); renderMod();
+  actualizarEstado();
+}
+function cambiarTab(t){
+  state.tab = t;
+  $("#tab-sim").setAttribute("aria-selected", t === "sim"); $("#tab-mod").setAttribute("aria-selected", t === "mod");
+  $("#p-sim").hidden = t !== "sim"; $("#p-mod").hidden = t !== "mod";
+  if(t === "sim") renderSim(); else renderMod();
+}
+/* Recalcula lo que depende de los datos sin tocar el campo que se está editando */
+function recalcular(){
+  renderSim(); actualizarCostosMod(); actualizarHints(); actualizarEstado();
+}
+
+/* ---------- Campo numérico reutilizable ---------- */
+function campoNum(input, get, set, { pct=false, maxDec=2, min=0, permitirVacio=false, positivo=false, entero=false } = {}){
+  const mostrar = () => { const v = get(); input.value = v == null ? "" : entero ? String(v) : fmtEdit(pct ? v*100 : v, pct ? maxDec+2 : maxDec); };
+  mostrar();
+  input.addEventListener("input", () => {
+    const n = entero ? (/^\s*\d+\s*$/.test(input.value) ? +input.value : (input.value.trim() ? NaN : null)) : parseNum(input.value);
+    const key = input.dataset.key;
+    const ok = (n === null && permitirVacio) || (n !== null && Number.isFinite(n) && n >= min && (!positivo || n > 0) && (!entero || (Number.isInteger(n) && n <= 2100)));
+    input.classList.toggle("invalid", !ok);
+    if(ok){ state.invalid.delete(key); set(n === null ? null : (pct ? n/100 : n)); }
+    else state.invalid.add(key);
+    marcarCambio(input);
+    recalcular();
+  });
+  input.addEventListener("blur", () => { if(!input.classList.contains("invalid")) mostrar(); });
+  input._mostrar = mostrar;
+}
+function marcarCambio(el){
+  const v = el.dataset.saved;
+  if(v === undefined) return;
+  el.classList.toggle("changed", (el.value === "" ? "" : String(parseNum(el.value) ?? el.value)) !== v && el.value.trim() !== v);
+}
+
+/* ---------- Variables ---------- */
+function renderVars(){
+  const P = state.cur.params, S = state.saved.params;
+  $("#vars").innerHTML = VARIABLES.map(v => `
+    <div class="var">
+      <label for="v-${v.k}">${esc(v.label)}</label>
+      <div class="inp"><input id="v-${v.k}" data-key="v-${v.k}" inputmode="decimal" autocomplete="off"><span class="suf">${esc(v.suf)}</span></div>
+      ${v.hint ? `<div class="hint" id="h-${v.k}"></div>` : ""}
+    </div>`).join("");
+  for(const v of VARIABLES){
+    const el = $(`#v-${v.k}`);
+    campoNum(el, () => P[v.k], n => { P[v.k] = n; }, { pct:v.pct, maxDec:v.dec, positivo: ["recorrido_mes","km_litro","amortizacion_anios","service_cada_km","cubiertas_cambio_km"].includes(v.k) });
+    el.dataset.saved = String(v.pct ? +(S[v.k]*100).toFixed(8) : S[v.k]);
+    el.addEventListener("input", () => el.classList.toggle("changed", Math.abs(P[v.k] - S[v.k]) > 1e-12 || el.classList.contains("invalid")));
+  }
+  actualizarHints();
+}
+function actualizarHints(){
+  const P = state.cur.params;
+  for(const v of VARIABLES){
+    const h = $(`#h-${v.k}`); if(!h) continue;
+    h.textContent = typeof v.hint === "function" ? v.hint(P) : v.hint;
+  }
+}
+
+/* ---------- Combustibles ---------- */
+function enUso(codigo){ return state.cur.models.filter(m => m.combustible === codigo).length; }
+function renderFuels(){
+  const F = state.cur.fuels;
+  $("#fuels").innerHTML = F.map((f, i) => {
+    const uso = enUso(f.codigo);
+    return `<div class="fuel">
+      <input class="nombre" id="fn-${i}" data-key="fn-${f.codigo}" value="${esc(f.nombre)}" aria-label="Nombre del combustible" placeholder="Nombre">
+      <div class="inp"><span class="pre">$</span><input class="pre-pad" id="fp-${i}" data-key="fp-${f.codigo}" inputmode="decimal" aria-label="Precio por litro de ${esc(f.nombre)}"><span class="suf">/L</span></div>
+      <button class="iconbtn del" type="button" data-i="${i}" ${uso || F.length === 1 ? "disabled" : ""} title="${uso ? `Lo usan ${uso} modelo${uso>1?"s":""}: no se puede quitar` : "Quitar"}" aria-label="Quitar ${esc(f.nombre)}">✕</button>
+    </div>`;
+  }).join("");
+  F.forEach((f, i) => {
+    const sv = state.saved.fuels.find(x => x.codigo === f.codigo);
+    const pIn = $(`#fp-${i}`), nIn = $(`#fn-${i}`);
+    campoNum(pIn, () => f.precio_litro, n => { f.precio_litro = n; }, { maxDec:2 });
+    const marcar = () => {
+      pIn.classList.toggle("changed", !sv || +f.precio_litro !== +sv.precio_litro);
+      nIn.classList.toggle("changed", !sv || f.nombre.trim() !== sv.nombre.trim());
+    };
+    marcar();
+    pIn.addEventListener("input", marcar);
+    nIn.addEventListener("input", () => {
+      f.nombre = nIn.value;
+      const ok = nIn.value.trim().length > 0;
+      nIn.classList.toggle("invalid", !ok);
+      ok ? state.invalid.delete(nIn.dataset.key) : state.invalid.add(nIn.dataset.key);
+      marcar(); recalcular();
+    });
+    nIn.addEventListener("change", () => renderMod());
+  });
+  $("#fuels").querySelectorAll(".iconbtn.del").forEach(b => b.onclick = () => {
+    const f = F[+b.dataset.i];
+    if(enUso(f.codigo)) return;
+    state.invalid.delete("fn-"+f.codigo); state.invalid.delete("fp-"+f.codigo);
+    F.splice(+b.dataset.i, 1);
+    renderFuels(); renderMod(); recalcular();
+  });
+}
+function agregarCombustible(){
+  const F = state.cur.fuels;
+  F.push({ codigo: uid(), nombre:"", precio_litro:0, orden: Math.max(0, ...F.map(f => f.orden||0)) + 1 });
+  state.invalid.add("fn-" + F[F.length-1].codigo);
+  renderFuels(); renderMod(); recalcular();
+  $(`#fn-${F.length-1}`).focus();
+}
+
+/* ---------- Simulación ---------- */
+function renderLegend(){
+  $("#legend").innerHTML = Object.values(CATS).map(c => `<span><i style="background:${c.color}"></i>${esc(c.nombre)}</span>`).join("");
+}
+function filasSim(){
+  const { params:P, fuels:F, models:M } = state.cur;
+  return sortModels(M).filter(m => !state.filtroModelo || m.modelo.trim().toUpperCase() === state.filtroModelo)
+    .map(m => ({ m, r: calcular(m, P, F) }));
+}
+function renderSim(){
+  const sel = $("#fModelo"); if(!sel) return;
+  const nombres = [...grupos(state.cur.models).keys()];
+  if(state.filtroModelo && !nombres.includes(state.filtroModelo)) state.filtroModelo = "";
+  sel.innerHTML = `<option value="">Todos los modelos</option>` + nombres.map(n => `<option ${n===state.filtroModelo?"selected":""}>${esc(n)}</option>`).join("");
+
+  const filas = filasSim();
+  const tabla = $("#simTable");
+  tabla.classList.toggle("showdet", state.detalle);
+  if(!filas.length){ tabla.innerHTML = `<tbody><tr><td><div class="empty" style="border:0"><b>No hay modelos cargados</b>Agregalos en la pestaña Modelos y precios.</div></td></tr></tbody>`; return; }
+  const maxKm = Math.max(...filas.map(x => x.r.km).filter(Number.isFinite), 1);
+  const cols = 5 + CONCEPTOS.length + 1;
+  let html = `<thead><tr>
+    <th>Año</th><th class="num">Costo por km</th><th class="barcell">Composición</th>
+    <th class="num hide-m">Costo por mes</th><th class="num hide-m">Precio vehículo<small>ACARA</small></th>
+    <th class="num det">Valor residual</th>
+    ${CONCEPTOS.map(c => `<th class="num det">${esc(c.nombre)}<small>por mes</small></th>`).join("")}
+  </tr></thead><tbody>`;
+  let grupo = null;
+  for(const { m, r } of filas){
+    const g = m.modelo.trim().toUpperCase();
+    if(g !== grupo){
+      grupo = g;
+      const fuel = r.fuel ? r.fuel.nombre : "";
+      html += `<tr class="grp"><td colspan="${cols}">${esc(g)}<small>${esc(fuel)}</small></td></tr>`;
+    }
+    const segs = Object.keys(CATS).map(k => {
+      const w = Number.isFinite(r.km) ? (r.cat[k] / state.cur.params.recorrido_mes) / maxKm * 100 : 0;
+      return `<i style="width:${Math.max(0, w).toFixed(2)}%;background:${CATS[k].color}" title="${esc(CATS[k].nombre)}: ${fmt$(r.cat[k] / state.cur.params.recorrido_mes, 2)} por km"></i>`;
+    }).join("");
+    const kmlPropio = m.km_litro != null && m.km_litro > 0;
+    html += `<tr class="row" data-id="${esc(m.id)}" tabindex="0">
+      <td class="anio">${esc(m.anio)}${m.anio >= anioActual ? `<span class="tag new">0 km</span>` : ""}${!r.fuel ? `<span class="tag warn">sin combustible</span>` : ""}${!(m.precio_vehiculo > 0) ? `<span class="tag warn">sin precio</span>` : ""}${kmlPropio ? `<span class="tag" style="background:var(--mute-bg);color:var(--ink-2)">${fmtN(m.km_litro,1)} km/L</span>` : ""}</td>
+      <td class="num ckm">${fmt$(r.km, 2)}</td>
+      <td class="barcell"><div class="bar" role="img" aria-label="Composición del costo">${segs}</div></td>
+      <td class="num hide-m">${fmt$(r.mes)}</td>
+      <td class="num hide-m">${fmt$(m.precio_vehiculo)}</td>
+      <td class="num det">${fmt$(r.residual)}</td>
+      ${CONCEPTOS.map(c => `<td class="num det">${fmt$(r.c[c.k])}</td>`).join("")}
+    </tr>`;
+  }
+  tabla.innerHTML = html + "</tbody>";
+  tabla.querySelectorAll("tr.row").forEach(tr => {
+    tr.onclick = () => abrirDetalle(tr.dataset.id);
+    tr.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); abrirDetalle(tr.dataset.id); } };
+  });
+  if(!$("#drawer").hidden && $("#drawer").dataset.id) abrirDetalle($("#drawer").dataset.id, true);
+}
+
+/* ---------- Detalle ---------- */
+function abrirDetalle(id, refrescar){
+  const m = state.cur.models.find(x => x.id === id);
+  const d = $("#drawer");
+  if(!m){ cerrarDetalle(); return; }
+  const P = state.cur.params, r = calcular(m, P, state.cur.fuels);
+  const rec = P.recorrido_mes, pr = m.precio_vehiculo;
+  const formula = {
+    amort:     `(${fmt$(pr)} − ${fmt$(r.residual)}) ÷ ${fmtN(P.amortizacion_anios,1)} años ÷ 12`,
+    service:   `${fmt$(m.precio_service)} cada ${fmtN(P.service_cada_km)} km (1 cada ${fmtN(P.service_cada_km/rec,1)} meses)`,
+    seguro:    `${fmt$(pr)} × ${fmtPct(P.seguro_pct)} ÷ 6`,
+    cubiertas: `${fmtN(P.cubiertas_por_cambio)} × ${fmt$(m.precio_cubierta)} cada ${fmtN(P.cubiertas_cambio_km)} km (1 cambio cada ${fmtN(P.cubiertas_cambio_km/rec,1)} meses)`,
+    patente:   `${fmt$(pr)} × ${fmtPct(P.patente_pct)}`,
+    repMen:    `${fmt$(pr)} × ${fmtPct(P.rep_menores_pct)} ÷ ${fmtN(P.amortizacion_anios,1)} años ÷ 12`,
+    otrasRep:  `${fmt$(pr)} × ${fmtPct(P.otras_rep_pct)} ÷ ${fmtN(P.amortizacion_anios,1)} años ÷ 12`,
+    comb:      `${fmtN(rec)} km ÷ ${fmtN(r.kml,1)} km/L${m.km_litro ? " (propio)" : ""} = ${fmtN(rec/r.kml,0)} L × ${fmt$(r.litro, 2)}${r.fuel ? " " + r.fuel.nombre : ""}`,
+    vtv:       `${fmt$(m.precio_vtv)} ÷ 12`,
+  };
+  const orden = CONCEPTOS.slice().sort((a, b) => (r.c[b.k]||0) - (r.c[a.k]||0));
+  d.dataset.id = id;
+  d.innerHTML = `
+    <div class="dhead">
+      <h2 id="dTitle">${esc(m.modelo.trim().toUpperCase())} ${esc(m.anio)}</h2>
+      <button class="btn ghost close" type="button" id="dClose">Cerrar</button>
+    </div>
+    <p class="meta">${m.anio >= anioActual ? "0 km · " : ""}Precio ACARA ${fmt$(pr)} · ${esc(r.fuel ? r.fuel.nombre : "sin combustible")} · ${fmtN(rec)} km por mes</p>
+    <div class="kpis">
+      <div><b>${fmt$(r.km, 2)}</b><span>Costo por km</span></div>
+      <div><b>${fmt$(r.mes)}</b><span>Costo por mes</span></div>
+      <div><b>${fmt$(r.anio)}</b><span>Costo por año</span></div>
+    </div>
+    <h3>Composición</h3>
+    <div class="bar" style="height:18px">${Object.keys(CATS).map(k => `<i style="width:${(r.cat[k]/r.mes*100).toFixed(2)}%;background:${CATS[k].color}" title="${esc(CATS[k].nombre)}"></i>`).join("")}</div>
+    <div class="legend" style="margin-top:8px">${Object.keys(CATS).map(k => `<span><i style="background:${CATS[k].color}"></i>${esc(CATS[k].nombre)} ${fmtPct(r.cat[k]/r.mes, 0)}</span>`).join("")}</div>
+    <h3>Por concepto</h3>
+    <div class="tablebox"><table class="brk">
+      <thead><tr><th>Concepto</th><th class="num">Por mes</th><th class="num">Por km</th><th class="num">%</th><th class="fx">Cálculo</th></tr></thead>
+      <tbody>
+        ${orden.map(c => `<tr><td><span class="sw" style="background:${CATS[c.cat].color}"></span>${esc(c.nombre)}</td>
+          <td class="num">${fmt$(r.c[c.k])}</td><td class="num">${fmt$(r.c[c.k]/rec, 2)}</td><td class="num">${fmtPct(r.c[c.k]/r.mes, 1)}</td>
+          <td class="fx">${esc(formula[c.k])}</td></tr>`).join("")}
+        <tr class="tot"><td>Total</td><td class="num">${fmt$(r.mes)}</td><td class="num">${fmt$(r.km, 2)}</td><td class="num">100 %</td><td class="fx"></td></tr>
+        <tr class="sub"><td colspan="5">Valor residual: ${fmt$(pr)} ÷ (1 + ${fmtPct(P.valor_residual_pct)}) = ${fmt$(r.residual)} (${fmtPct(r.residual/pr, 1)} del precio)</td></tr>
+      </tbody>
+    </table></div>`;
+  $("#dClose").onclick = cerrarDetalle;
+  if(!refrescar){ d.hidden = false; $("#scrim").hidden = false; $("#dClose").focus(); }
+}
+function cerrarDetalle(){ $("#drawer").hidden = true; $("#scrim").hidden = true; delete $("#drawer").dataset.id; }
+$("#scrim").onclick = cerrarDetalle;
+document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("#drawer").hidden) cerrarDetalle(); });
+
+/* ---------- Modelos y precios (edición) ---------- */
+const CAMPOS_PRECIO = [
+  { k:"precio_vehiculo", label:"Precio vehículo (ACARA)" },
+  { k:"precio_service",  label:"Precio service" },
+  { k:"precio_cubierta", label:"Precio cubierta (unidad)" },
+  { k:"precio_vtv",      label:"VTV (anual)" },
+];
+function renderMod(){
+  const tabla = $("#modTable"); if(!tabla) return;
+  const { models:M, fuels:F, params:P } = state.cur;
+  for(const k of [...state.invalid]) if(k.startsWith("g-")) state.invalid.delete(k);   // se vuelven a marcar abajo
+  if(!M.length){
+    tabla.innerHTML = `<tbody><tr><td><div class="empty" style="border:0"><b>Sin modelos</b>Tocá “Agregar modelo” para cargar el primero.</div></td></tr></tbody>`;
+    actualizarEstado(); return;
+  }
+  const cols = 5 + CAMPOS_PRECIO.length;
+  let html = `<thead><tr>
+    <th>Año</th><th>Combustible</th><th class="num">Km/L<small>vacío = general</small></th>
+    ${CAMPOS_PRECIO.map(c => `<th class="num">${esc(c.label)}</th>`).join("")}
+    <th class="num">Costo por km</th><th>Actualizado</th><th></th>
+  </tr></thead><tbody>`;
+  for(const [g, lista] of grupos(M)){
+    const gk = "g-" + lista[0].id;
+    html += `<tr class="grp" data-ids="${esc(lista.map(x => x.id).join(","))}"><td colspan="${cols + 1}"><input class="gname" data-key="${esc(gk)}" value="${esc(lista[0].modelo)}" placeholder="Nombre del modelo" aria-label="Nombre del modelo (todos sus años)"><span class="gcount">${lista.length} año${lista.length>1?"s":""}</span>
+      <button class="btn ghost sm" type="button" data-nuevo-anio="${esc(lista[0].id)}" title="Agrega el año siguiente copiando service, cubiertas, VTV y combustible">+ Año ${esc((Math.max(...lista.map(x => +x.anio || 0)) || anioActual) + 1)}</button></td></tr>`;
+    for(const m of lista){
+      const sv = state.saved.models.find(x => x.id === m.id);
+      html += `<tr class="row${state.nuevos.has(m.id) ? " nuevo" : ""}" data-id="${esc(m.id)}">
+        <td data-l="Año"><input class="w-anio n" data-f="anio" data-key="ma-${esc(m.id)}" inputmode="numeric" aria-label="Año"></td>
+        <td data-l="Combustible"><select class="w-comb" data-f="combustible" aria-label="Combustible">
+          ${F.map(f => `<option value="${esc(f.codigo)}" ${f.codigo===m.combustible?"selected":""}>${esc(f.nombre || "(sin nombre)")}</option>`).join("")}
+          ${F.some(f => f.codigo === m.combustible) ? "" : `<option value="" selected>Elegir…</option>`}
+        </select></td>
+        <td data-l="Km/L (vacío = general)"><input class="w-kml n" data-f="km_litro" data-key="mk-${esc(m.id)}" inputmode="decimal" placeholder="${fmtEdit(P.km_litro,1)}" aria-label="Km por litro"></td>
+        ${CAMPOS_PRECIO.map(c => `<td data-l="${esc(c.label)}"><div class="inp"><span class="pre">$</span><input class="w-p n pre-pad" data-f="${c.k}" data-key="m${c.k}-${esc(m.id)}" inputmode="decimal" aria-label="${esc(c.label)}"></div></td>`).join("")}
+        <td class="num calc" data-l="Costo por km" data-calc="${esc(m.id)}"></td>
+        <td class="upd" data-l="Actualizado">${sv && sv.actualizado_en ? new Date(sv.actualizado_en).toLocaleDateString("es-AR") : "Nuevo"}</td>
+        <td class="acc" data-l="">
+          <button class="iconbtn" type="button" data-dup="${esc(m.id)}" title="Duplicar" aria-label="Duplicar">⧉</button>
+          <button class="iconbtn del" type="button" data-del="${esc(m.id)}" title="Quitar" aria-label="Quitar">✕</button>
+        </td>
+      </tr>`;
+    }
+  }
+  tabla.innerHTML = html + "</tbody>";
+
+  tabla.querySelectorAll("tr.row").forEach(tr => {
+    const m = M.find(x => x.id === tr.dataset.id);
+    const sv = state.saved.models.find(x => x.id === m.id);
+    const cambio = (el, k) => el.classList.toggle("changed", !!sv && String(sv[k] ?? "") !== String(m[k] ?? ""));
+    const anio = tr.querySelector('[data-f="anio"]');
+    campoNum(anio, () => m.anio, n => { m.anio = n; }, { min:1990, entero:true });
+    anio.addEventListener("input", () => cambio(anio, "anio"));
+    anio.addEventListener("change", () => { if(!anio.classList.contains("invalid")) renderMod(); });
+    cambio(anio, "anio");
+
+    const sel = tr.querySelector('[data-f="combustible"]');
+    sel.addEventListener("change", () => { m.combustible = sel.value; cambio(sel, "combustible"); renderFuels(); recalcular(); });
+    cambio(sel, "combustible");
+
+    const kml = tr.querySelector('[data-f="km_litro"]');
+    campoNum(kml, () => m.km_litro, n => { m.km_litro = n; }, { maxDec:1, permitirVacio:true, positivo:true });
+    kml.addEventListener("input", () => cambio(kml, "km_litro"));
+    cambio(kml, "km_litro");
+
+    for(const c of CAMPOS_PRECIO){
+      const el = tr.querySelector(`[data-f="${c.k}"]`);
+      campoNum(el, () => m[c.k], n => { m[c.k] = n; }, { maxDec:2 });
+      el.addEventListener("input", () => cambio(el, c.k));
+      cambio(el, c.k);
+    }
+  });
+  // Nombre del modelo: se edita una vez por grupo y se aplica a todos sus años
+  tabla.querySelectorAll("tr.grp").forEach(tr => {
+    const inp = tr.querySelector("input.gname"); if(!inp) return;
+    const filas = tr.dataset.ids.split(",").map(id => M.find(x => x.id === id)).filter(Boolean);
+    const marcar = () => inp.classList.toggle("changed", filas.some(m => { const sv = state.saved.models.find(x => x.id === m.id); return sv && sv.modelo.trim().toUpperCase() !== m.modelo.trim().toUpperCase(); }));
+    marcar();
+    if(!inp.value.trim()){ inp.classList.add("invalid"); state.invalid.add(inp.dataset.key); }
+    inp.addEventListener("input", () => {
+      for(const m of filas) m.modelo = inp.value;
+      const ok = inp.value.trim().length > 0;
+      inp.classList.toggle("invalid", !ok); ok ? state.invalid.delete(inp.dataset.key) : state.invalid.add(inp.dataset.key);
+      marcar(); recalcular();
+    });
+    inp.addEventListener("change", () => {
+      for(const m of filas) m.modelo = m.modelo.trim().toUpperCase();
+      state.invalid.delete(inp.dataset.key);
+      renderMod(); renderSim();
+    });
+  });
+  tabla.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    const i = M.findIndex(x => x.id === b.dataset.del);
+    const [m] = M.splice(i, 1);
+    for(const k of [...state.invalid]) if(k.endsWith(m.id) || k.startsWith("g-")) state.invalid.delete(k);
+    state.nuevos.delete(m.id);
+    renderMod(); renderFuels(); recalcular();
+    toast(`${m.modelo.trim().toUpperCase()} ${m.anio} quitado. Se borra al guardar; “Descartar” lo recupera.`);
+  });
+  tabla.querySelectorAll("[data-dup]").forEach(b => b.onclick = () => {
+    const m = M.find(x => x.id === b.dataset.dup);
+    agregarModelo({ ...m, id: uid(), anio: m.anio + 1, actualizado_en: null }, "precio_vehiculo");
+  });
+  tabla.querySelectorAll("[data-nuevo-anio]").forEach(b => b.onclick = () => {
+    const ref = M.find(x => x.id === b.dataset.nuevoAnio);
+    const hermanos = M.filter(x => x.modelo.trim().toUpperCase() === ref.modelo.trim().toUpperCase());
+    const ult = hermanos.reduce((a, x) => (+x.anio > +a.anio ? x : a), hermanos[0]);
+    agregarModelo({ ...ult, id: uid(), anio: (+ult.anio || anioActual) + 1, precio_vehiculo: 0, actualizado_en: null }, "precio_vehiculo");
+  });
+  actualizarCostosMod();
+  actualizarEstado();
+}
+function actualizarCostosMod(){
+  const { params:P, fuels:F, models:M } = state.cur;
+  document.querySelectorAll("#modTable [data-calc]").forEach(td => {
+    const m = M.find(x => x.id === td.dataset.calc);
+    td.textContent = m ? fmt$(calcular(m, P, F).km, 2) : "";
+  });
+}
+function agregarModelo(base, foco){
+  const F = state.cur.fuels;
+  const m = base || { id: uid(), modelo:"", anio: anioActual, combustible: F[0] ? F[0].codigo : "", km_litro:null,
+    precio_vehiculo:0, precio_service:0, precio_cubierta:0, precio_vtv:0 };
+  state.cur.models.push(m);
+  state.nuevos.add(m.id);
+  if(state.tab !== "mod") cambiarTab("mod");
+  renderMod(); renderFuels(); recalcular();
+  const tr = document.querySelector(`#modTable tr[data-id="${CSS.escape(m.id)}"]`);
+  if(tr){
+    tr.scrollIntoView({ block:"center", behavior:"smooth" });
+    const el = foco ? tr.querySelector(`[data-f="${foco}"]`) : tr.previousElementSibling.querySelector("input.gname");
+    el.focus(); el.select && el.select();
+  }
+}
+
+/* ===================== Guardar / descartar ===================== */
+function validar(){
+  const { models:M, fuels:F } = state.cur;
+  if(state.invalid.size) return "Hay campos con valores no válidos (marcados en rojo).";
+  if(!F.length) return "Tiene que haber al menos un combustible.";
+  if(F.some(f => !f.nombre.trim())) return "Falta el nombre de un combustible.";
+  const nombresF = new Set();
+  for(const f of F){ const k = f.nombre.trim().toUpperCase(); if(nombresF.has(k)) return `El combustible “${f.nombre.trim()}” está repetido.`; nombresF.add(k); }
+  const vistos = new Set();
+  for(const m of M){
+    if(!m.modelo.trim()) return "Hay un modelo sin nombre.";
+    if(!Number.isInteger(+m.anio) || m.anio < 1990 || m.anio > 2100) return `El año de ${m.modelo.trim()} no es válido.`;
+    if(!F.some(f => f.codigo === m.combustible)) return `Elegí el combustible de ${m.modelo.trim().toUpperCase()} ${m.anio}.`;
+    const k = m.modelo.trim().toUpperCase() + "|" + m.anio;
+    if(vistos.has(k)) return `${m.modelo.trim().toUpperCase()} ${m.anio} está cargado dos veces.`;
+    vistos.add(k);
+  }
+  return null;
+}
+async function guardar(){
+  const err = validar();
+  if(err){ toast(err, true); return; }
+  const btn = $("#btnGuardar"); btn.disabled = true; btn.textContent = "Guardando…";
+  try{
+    const { params:P, fuels:F, models:M } = state.cur;
+    const { error } = await state.sb.rpc("simkm_guardar", {
+      p_parametros: P,
+      p_combustibles: F.map((f, i) => ({ codigo:f.codigo, nombre:f.nombre.trim(), precio_litro:+f.precio_litro, orden:i + 1 })),
+      p_modelos: M.map(m => ({ id:m.id, modelo:m.modelo.trim().toUpperCase(), anio:+m.anio, combustible:m.combustible,
+        km_litro: m.km_litro == null ? null : +m.km_litro, precio_vehiculo:+m.precio_vehiculo, precio_service:+m.precio_service,
+        precio_cubierta:+m.precio_cubierta, precio_vtv:+m.precio_vtv })),
+    });
+    if(error) throw error;
+    const d = await leer();
+    try { localStorage.setItem(LS_DATA, JSON.stringify({ t: Date.now(), d })); } catch(e){}
+    const abierto = $("#drawer").hidden ? null : $("#drawer").dataset.id;
+    cargarEnPantalla(d);
+    if(abierto) abrirDetalle(abierto);
+    toast("Cambios guardados.");
+  }catch(e){
+    console.error(e);
+    const m = String(e.message || e.details || e);
+    toast(/Failed to fetch|NetworkError/i.test(m) ? "No se pudo guardar: sin conexión. Los cambios siguen en pantalla." :
+      /simkm_guardar|function/i.test(m) ? "Falta la función simkm_guardar en Supabase (ver supabase/simulador_costo_km.sql)." :
+      /duplicate|unique/i.test(m) ? "Hay un modelo y año repetidos." : "No se pudo guardar: " + m, true);
+  }finally{
+    btn.textContent = "Guardar"; actualizarEstado();
+  }
+}
+$("#btnGuardar").onclick = guardar;
+$("#btnDescartar").onclick = () => {
+  if(!confirm("¿Descartar los cambios y volver a los datos guardados?")) return;
+  state.cur = clone(state.saved); state.invalid.clear(); state.nuevos.clear();
+  armar(); toast("Cambios descartados.");
+};
+window.addEventListener("beforeunload", e => { if(state.saved && dirty()){ e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", e => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){ e.preventDefault(); if(!$("#btnGuardar").disabled) guardar(); }
+});
+
+/* ===================== Exportar ===================== */
+function exportarCsv(){
+  const n = (v, d=2) => Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "";
+  const cab = ["Modelo","Año","Combustible","Costo por km","Costo por mes","Precio vehículo","Valor residual", ...CONCEPTOS.map(c => c.nombre + " por mes")];
+  const filas = filasSim().map(({ m, r }) => [m.modelo.trim().toUpperCase(), m.anio, r.fuel ? r.fuel.nombre : "",
+    n(r.km), n(r.mes), n(m.precio_vehiculo), n(r.residual), ...CONCEPTOS.map(c => n(r.c[c.k]))]);
+  const P = state.cur.params;
+  const pie = [[], ["Variables"], ...VARIABLES.map(v => [v.label, v.pct ? n(P[v.k]*100, 3) + " %" : n(P[v.k], v.dec)]),
+    ...state.cur.fuels.map(f => [f.nombre + " ($/L)", n(f.precio_litro)])];
+  const csv = [cab, ...filas, ...pie].map(r => r.map(x => { const s = String(x ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; }).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type:"text/csv;charset=utf-8" }));
+  a.download = `costo-por-km-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+iniciar();
+window.addEventListener("online", () => { if(state.offline && !dirty()) iniciar(); });
+
+/* ===================== Instalación como app ===================== */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+const instalada = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+let promptInstalar = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar = e; if(!instalada()) $("#btnInstall").hidden = false; });
+window.addEventListener("appinstalled", () => { $("#btnInstall").hidden = true; promptInstalar = null; });
+if(esIOS && !instalada()) $("#btnInstall").hidden = false;
+$("#btnInstall").onclick = async () => {
+  if(promptInstalar){
+    promptInstalar.prompt();
+    const r = await promptInstalar.userChoice;
+    if(r.outcome === "accepted") $("#btnInstall").hidden = true;
+    promptInstalar = null;
+  } else if(esIOS){ $("#iosSheet").hidden = false; $("#iosScrim").hidden = false; $("#iosOk").focus(); }
+};
+const cerrarIos = () => { $("#iosSheet").hidden = true; $("#iosScrim").hidden = true; };
+$("#iosOk").onclick = cerrarIos; $("#iosScrim").onclick = cerrarIos;
+</script>
+</body>
+</html>
