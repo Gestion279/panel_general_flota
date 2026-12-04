@@ -620,14 +620,25 @@ function clasificar(r, tol, ctx={}){
     r.motivo=`${fmt(gv)} km con ${fmt(litrosGv,1)} L darían ${fmt(gv/litrosGv,0)} km/L. Probablemente se cargó el odómetro o un error de tipeo.${ref!==null?` Referencia: ${refTxt}.`:""}`; return r;
   }
   if(litrosGv>0 && !gvCargado){
+    // Si el vehículo casi no se movió, 0 km es correcto: solo los litros llaman la atención
+    if(!(ref>=ERROR_MIN_KM)){
+      r.estado="Litros sin recorrido"; r.nivel="warn"; r.sev=1.4;
+      r.motivo=`El Informe GV registra ${fmt(litrosGv,1)} L con ${fmt(gv||0)} km, y las otras fuentes indican ${ref===null?"que no hubo recorrido":fmt(ref)+" km"}. Los km están bien; revisar los litros.`; return r;
+    }
     r.estado="Litros sin km"; r.nivel="bad"; r.sev=4;
-    r.motivo=`El Informe GV registra ${fmt(litrosGv,1)} L y solo ${fmt(gv||0)} km${ref>0?`; la referencia indica ${refTxt}`:""}.`; return r;
+    r.motivo=`El Informe GV registra ${fmt(litrosGv,1)} L y solo ${fmt(gv||0)} km; la referencia indica ${refTxt}.`; return r;
   }
   if(ref>=MIN_KM_ACTIVIDAD && !gvCargado){
     // Vehículos que nunca figuran en el Informe GV: no se controlan ahí, no es un faltante
     if(state.conGv && !state.conGv.has(r.dominio)){
       r.estado="No está en el Informe GV"; r.nivel="mute"; r.sev=0.3;
       r.motivo=`El vehículo no figura en el Informe GV en ningún mes. Referencia: ${refTxt}.`; return r;
+    }
+    // Sin fila en el Informe GV antes de su primer mes o después del último: todavía no estaba o ya no está
+    const sp = state.spanGv && state.spanGv[r.dominio];
+    if(gv===null && sp && (r.periodo<sp.desde || r.periodo>sp.hasta)){
+      r.estado="Fuera del Informe GV"; r.nivel="mute"; r.sev=0.3;
+      r.motivo=`El vehículo figura en el Informe GV de ${mesLabel(sp.desde)} a ${mesLabel(sp.hasta)}; este mes queda afuera. Referencia: ${refTxt}.`; return r;
     }
     const grave = ref>=ERROR_MIN_KM;
     r.estado="Falta en Informe GV"; r.nivel = grave ? "bad" : "warn"; r.sev = grave ? 4 : 1.6;
@@ -692,7 +703,7 @@ function clasificar(r, tol, ctx={}){
 function fuentesConError(r){
   if(r.excede) return [r.km_gv>MAX_KM_REGISTRO?"gv":null, r.km_gps>MAX_KM_REGISTRO?"gps":null].filter(Boolean);
   switch(r.estado){
-    case "Imposible": case "Litros sin km": case "Falta en Informe GV": case "Error Informe GV": case "Desvío Informe GV": return ["gv"];
+    case "Imposible": case "Litros sin km": case "Falta en Informe GV": case "Error Informe GV": case "Desvío Informe GV": case "Litros sin recorrido": return ["gv"];
     case "Error GPS": case "Desvío GPS": return ["gps"];
     case "GPS sin encendido": case "GPS atípico": return r.difGps!==null && Math.abs(r.difGps) > state.f.tol ? ["gps"] : [];
     case "Error odómetro YPF": case "Desvío odómetro YPF": return ["ypf"];
@@ -743,6 +754,10 @@ function preparar(raw){
     gps_atipico:!!d.gps_atipico, alerta:d.alerta
   }));
   state.conGv = new Set(state.rows.filter(r=>r.km_gv>=MIN_KM_ACTIVIDAD).map(r=>r.dominio));
+  // Primer y último mes en que cada vehículo tiene fila en el Informe GV
+  state.spanGv = {};
+  state.rows.forEach(r => { if(r.km_gv===null) return; const x = (state.spanGv[r.dominio] ||= { desde:r.periodo, hasta:r.periodo });
+    if(r.periodo<x.desde) x.desde=r.periodo; if(r.periodo>x.hasta) x.hasta=r.periodo; });
   state.zonas = [...new Set(state.rows.map(r=>r.zona))].sort();
   state.periodos = [...new Set(state.rows.map(r=>r.periodo))].sort();
   // Por defecto: el período en el que están disponibles las tres fuentes
@@ -876,7 +891,7 @@ function armarEsqueleto(){
       <label class="f zona">Zona<select id="fZona"><option value="">Todas</option>${opts(state.zonas, state.f.zona)}</select></label>
       <div class="f tol"><span id="tolLbl">Tolerancia</span><div class="seg" role="group" aria-labelledby="tolLbl">${TOLS.map(t=>`<button type="button" data-tol="${t}" aria-pressed="${t===state.f.tol}">${t} %</button>`).join("")}</div></div>
       <label class="chk"><input id="fDesv" type="checkbox"> Solo registros con error</label>
-      <label class="chk"><input id="fAct" type="checkbox"> Meses sin actividad</label>
+      <label class="chk"><input id="fAct" type="checkbox"> Registros sin actividad</label>
       <span class="spacer"></span>
       <button class="btn ghost" id="btnCsv" type="button">Exportar CSV</button>
     </div>
@@ -950,9 +965,9 @@ function renderFuentes(){
   const def = {
     gv: { filas: de("gv"), rev: rev("gv"), items: [
       ["No coincide con el consenso", est("Error Informe GV") + est("Imposible")],
-      ["Mes sin cargar", estBad("Falta en Informe GV") + est("Litros sin km")],
+      ["Km sin cargar", estBad("Falta en Informe GV") + est("Litros sin km")],
       ["Más de 15.000 km", base.filter(r=>r.km_gv>MAX_KM_REGISTRO).length],
-      ["No figura en el Informe GV (no cuenta)", est("No está en el Informe GV"), null, true]] },
+      ["Fuera del Informe GV (no cuentan)", est("No está en el Informe GV") + est("Fuera del Informe GV"), null, true]] },
     gps: { filas: de("gps"), rev: rev("gps"), items: [
       ["No coincide con el consenso", est("Error GPS")],
       ["Más de 15.000 km", base.filter(r=>r.km_gps>MAX_KM_REGISTRO).length],
@@ -960,7 +975,7 @@ function renderFuentes(){
       ["Marcado atípico", est("GPS atípico"), null, true]] },
     ypf: { filas: de("ypf"), rev: rev("ypf"), items: [
       ["No coincide con el consenso", est("Error odómetro YPF")],
-      [state.ypfError ? "Lecturas con salto de +15.000 km: sin datos" : "Lecturas con salto de +15.000 km (no se usan)", state.ypfError ? "—" : saltos.length, "alertas", true],
+      [state.ypfError ? "Registros con salto de odómetro: sin datos" : "Registros con salto de odómetro de +15.000 km (no se usan)", state.ypfError ? "—" : saltos.length, "alertas", true],
       ["Cubre menos del 90 % (no participa)", base.filter(r=>r.km_ypf!==null && !(r.cobertura_ypf>=0.9)).length, null, true]] },
     sc: { filas: sc, items: [
       ["Resueltos por combustible", sc.filter(r=>r.errores.length>1).length],
@@ -988,7 +1003,7 @@ function renderFuentes(){
   const dif = k => pct(tRef ? (sum(k)-tRef)/tRef*100 : null);
   box.innerHTML = `
     <div class="fhead"><h2 id="fTit">¿Qué fuente falla?</h2>
-      <span>${fmt(activos.length)} registros con actividad (${fmt(new Set(activos.map(r=>r.dominio)).size)} vehículos × ${fmt(meses.length)} meses) · ${fmt(comparables)} con referencia${state.comun && state.f.desde===state.comun.desde && state.f.hasta===state.comun.hasta ? ` · período con las tres fuentes: ${mesLabel(state.comun.desde)} a ${mesLabel(state.comun.hasta)}` : ""}</span></div>
+      <span>${fmt(activos.length)} registros con actividad, de ${fmt(new Set(activos.map(r=>r.dominio)).size)} vehículos en ${fmt(meses.length)} meses · ${fmt(comparables)} con referencia${state.comun && state.f.desde===state.comun.desde && state.f.hasta===state.comun.hasta ? ` · período con las tres fuentes: ${mesLabel(state.comun.desde)} a ${mesLabel(state.comun.hasta)}` : ""}</span></div>
     <div class="fgrid">${["gv","gps","ypf","sc"].map(tarjeta).join("")}</div>
     ${comp.length ? `<p class="ftot">Totales de los ${fmt(comp.length)} registros con las tres fuentes completas, contra la referencia por consenso (${fmt(tRef)} km): <b class="c-gv">Informe GV ${dif("km_gv")}</b> · <b class="c-gps">GPS ${dif("km_gps")}</b> · <b class="c-ypf">Odómetro ${dif("km_ypf")}</b></p>` : ""}`;
   box.querySelectorAll("[data-fuente]").forEach(b => b.onclick = () => {
@@ -1124,7 +1139,8 @@ function celdaMatriz(r){
     case "Desvío Informe GV": return { k:"gv rv", v:"gv", t:r.estado+" (a revisar)" };
     case "Desvío GPS": return { k:"gps rv", v:"gps", t:r.estado+" (a revisar)" };
     case "Desvío odómetro YPF": return { k:"ypf rv", v:"ypf", t:r.estado+" (a revisar)" };
-    case "No está en el Informe GV": return { k:"ok", v:"·", t:r.estado };
+    case "No está en el Informe GV": case "Fuera del Informe GV": return { k:"ok", v:"·", t:r.estado };
+    case "Litros sin recorrido": return { k:"gv rv", v:"L", t:r.estado+" (a revisar)" };
     case "Coincide": return { k:"ok", v:"·", t:"Coinciden" };
     case "Sin actividad": return { k:"ok", v:"", t:"Sin actividad" };
     default: return { k:"nd", v:"", t:r.estado };
@@ -1157,7 +1173,7 @@ function renderMatriz(){
     }).join("")}<td class="peor">${v.peor ? `<i class="mc ${v.peor}">${SIGLA[v.peor]} · ${v.pn}</i>` : `<i class="mc ok">—</i>`}</td></tr>`).join("")}</tbody>
     <tfoot><tr><th class="rowh">Vehículos con error</th>${tot.map(t=>`<th>${t}</th>`).join("")}<th class="peor"></th></tr></tfoot>
   </table></div>
-  <p class="nota">Ordenado por cantidad de meses con error. Los meses que coinciden quedan casi en blanco para que se vean solo los problemas. Tocá una celda para abrir el vehículo en ese mes.</p>`;
+  <p class="nota">Vehículos ordenados por cantidad de meses con error. Las celdas que coinciden quedan casi en blanco para que se vean solo los problemas. Tocá una celda para abrir el vehículo en ese mes.</p>`;
   p.querySelectorAll("button.mc[data-d]").forEach(c => c.onclick = () => abrirVehiculo(c.dataset.d, c.dataset.m));
 }
 
@@ -1165,7 +1181,7 @@ function renderMatriz(){
 const GRUPOS = [
   {e:"Más de 15.000 km", d:"Registros del Informe GV o del GPS que superan 15.000 km en un mes. Son errores de carga y no se usan en los totales.", v:r=>fmt(Math.max(r.km_gv||0, r.km_gps||0))+" km", o:r=>Math.max(r.km_gv||0, r.km_gps||0)},
   {e:"Imposible", d:"Km del Informe GV que no pueden ser reales para los litros cargados. Suele ser el odómetro cargado como km.", v:r=>fmt(r.km_gv)+" km", o:r=>r.km_gv||0},
-  {e:"Litros sin km", d:"El Informe GV tiene litros cargados pero 0 km: el km no se cargó o la celda vino como texto.", v:r=>fmt(r.litros_gv,1)+" L", o:r=>r.litros_gv||0},
+  {e:"Litros sin km", d:"El Informe GV tiene litros cargados y 0 km, y las otras fuentes indican 500 km o más: el km no se cargó o la celda vino como texto.", v:r=>fmt(r.litros_gv,1)+" L", o:r=>r.litros_gv||0},
   {e:"Falta en Informe GV", d:"El GPS o el odómetro registran recorrido y el Informe GV no tiene el mes. Se muestra el km de referencia.", v:r=>"ref. "+fmt(r.km_referencia)+" km", o:r=>r.km_referencia||0},
   {e:"Error Informe GV", d:"El GPS y el odómetro coinciden entre sí, o el combustible lo confirma, y el Informe GV no.", v:r=>pct(r.difGv), o:r=>Math.abs(r.difGv||0)},
   {e:"Error GPS", d:"El Informe GV y el odómetro coinciden entre sí, o el combustible lo confirma, y el GPS no: revisar el equipo.", v:r=>pct(r.difGps), o:r=>Math.abs(r.difGps||0)},
@@ -1176,9 +1192,11 @@ const GRUPOS = [
   {e:"Sin consenso", d:"Las fuentes no coinciden entre sí y no se puede decidir cuál falla, o fallan dos a la vez. Revisar a mano.", v:r=>r.kmComb?`comb. ${fmt(r.kmComb)} km`:"—", o:r=>r.sev},
   {e:"GPS sin encendido", d:"El GPS informa 0 horas de motor: no se usa en el consenso. Conviene revisar la instalación del equipo.", v:r=>fmt(r.km_gps)+" km", o:r=>r.km_referencia||0},
   {e:"GPS atípico", d:"Valores marcados como atípicos al importar el reporte GPS: no se usan en el consenso.", v:r=>pct(r.difGps), o:r=>Math.abs(r.difGps||0)},
+  {e:"Litros sin recorrido", d:"El Informe GV tiene litros cargados y 0 km, pero el vehículo casi no se movió según las otras fuentes: los km están bien; revisar los litros.", v:r=>fmt(r.litros_gv,1)+" L", o:r=>r.litros_gv||0},
+  {e:"Fuera del Informe GV", d:"Registros de meses anteriores a que el vehículo aparezca en el Informe GV o posteriores a que deje de aparecer. No se cuentan como faltantes.", v:r=>"ref. "+fmt(r.km_referencia)+" km", o:r=>r.km_referencia||0},
   {e:"No está en el Informe GV", d:"Vehículos con recorrido en GPS u odómetro que no figuran en el Informe GV en ningún mes. No se cuentan como faltantes.", v:r=>"ref. "+fmt(r.km_referencia)+" km", o:r=>r.km_referencia||0},
-  {e:"Sin referencia", d:"Meses con km en el Informe GV que ninguna otra fuente puede confirmar. Se compara solo con el combustible.", v:r=>fmt(r.km_gv)+" km", o:r=>r.sev},
-  {e:"Datos incompletos", d:"Meses sin km del Informe GV ni del GPS, donde el odómetro cubre solo parte del mes.", v:r=>fmt(r.km_ypf)+" km", o:r=>r.km_ypf||0}
+  {e:"Sin referencia", d:"Registros con km en el Informe GV que ninguna otra fuente puede confirmar. Se compara solo con el combustible.", v:r=>fmt(r.km_gv)+" km", o:r=>r.sev},
+  {e:"Datos incompletos", d:"Registros sin km del Informe GV ni del GPS, donde el odómetro cubre solo parte del mes.", v:r=>fmt(r.km_ypf)+" km", o:r=>r.km_ypf||0}
 ];
 function renderAlertas(){
   const p = $("#p-alertas");
@@ -1215,7 +1233,7 @@ function renderPorVehiculo(){
       : (d.e.gv+d.e.gps+d.e.ypf ? ["Seguir","t-mute"] : ["Sin problemas","t-ok"]);
     return { ...d, t, max:t(peor), acc };
   }).sort((a,b)=>b.max-a.max || a.dom.localeCompare(b.dom));
-  if(!lista.length){ p.innerHTML = `<div class="empty"><b>No hay meses con referencia en la selección.</b>Ampliá el rango de meses.</div>`; return; }
+  if(!lista.length){ p.innerHTML = `<div class="empty"><b>No hay registros con referencia en la selección.</b>Ampliá el rango de meses.</div>`; return; }
   const barra = (v, k) => `<div class="pbar"><div><i class="${v>=25?k:""}" style="width:${Math.max(v,1).toFixed(0)}%"></i></div><span${v>=25?' class="fuerte"':""}>${fmt(v)} %</span></div>`;
   const zonas = {};
   lista.forEach(d => { const z = (zonas[d.zona] ||= {n:0,e:0}); z.n += d.n; z.e += d.e.gv; });
@@ -1224,17 +1242,17 @@ function renderPorVehiculo(){
   const gpsRev = lista.filter(d => d.t("gps")>=25 || d.sinEnc).sort((a,b)=>b.e.gps-a.e.gps);
   p.innerHTML = `
   <div class="pvhead"><h2>¿En qué vehículos falla cada fuente?</h2>
-    <p>Porcentaje de meses en que cada fuente tuvo un error (no cuenta los desvíos a revisar), sobre los meses con referencia. Separa un equipo GPS defectuoso de un error de carga en el Informe GV. Desde 25 % se resalta.</p></div>
+    <p>Para cada vehículo, porcentaje de sus meses con referencia en que cada fuente tuvo un error (no cuenta los desvíos a revisar). Separa un equipo GPS defectuoso de un error de carga en el Informe GV. Desde 25 % se resalta.</p></div>
   <div class="pvgrid">
     <div class="tablebox"><table class="pv">
-      <thead><tr><th>Patente</th><th>Zona</th><th class="num">Meses</th><th class="c-gv">Informe GV</th><th class="c-gps">GPS</th><th class="c-ypf">Odómetro</th><th>Acción sugerida</th></tr></thead>
+      <thead><tr><th>Patente</th><th>Zona</th><th class="num">Meses evaluados</th><th class="c-gv">Informe GV</th><th class="c-gps">GPS</th><th class="c-ypf">Odómetro</th><th>Acción sugerida</th></tr></thead>
       <tbody>${lista.map(d=>`<tr data-d="${esc(d.dom)}" tabindex="0"><td class="pat">${esc(d.dom)}<small>${esc(d.modelo)}</small></td><td class="zona">${esc(d.zona)}</td><td class="num">${d.n}</td>
         <td>${barra(d.t("gv"),"gv")}</td><td>${barra(d.t("gps"),"gps")}</td><td>${barra(d.t("ypf"),"ypf")}</td><td><span class="tag ${d.acc[1]}">${d.acc[0]}</span></td></tr>`).join("")}</tbody>
     </table></div>
     <aside class="pvside">
       <section><h3>Errores del Informe GV por zona</h3><p>Dónde conviene reforzar el control de la carga.</p>
         ${zl.map(z=>`<div class="zrow"><span>${esc(z.z)}</span><div><i style="width:${(z.p/zmax*100).toFixed(0)}%"></i></div><b>${fmt(z.p)} %</b></div>`).join("")}</section>
-      <section><h3>Equipos GPS a revisar</h3><p>Fallan en 25 % de los meses o más, o informan 0 horas de motor.</p>
+      <section><h3>Equipos GPS a revisar</h3><p>Fallan en 25 % o más de sus meses evaluados, o informan 0 horas de motor.</p>
         ${gpsRev.length ? `<ul>${gpsRev.map(d=>`<li data-d="${esc(d.dom)}" tabindex="0"><b>${esc(d.dom)}</b><span>${d.e.gps} de ${d.n} meses${d.sinEnc?` · ${d.sinEnc} sin encendido`:""}</span></li>`).join("")}</ul>` : `<p class="mute">Ninguno en la selección.</p>`}</section>
     </aside>
   </div>`;
