@@ -60,6 +60,7 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;g
 .brand img{width:44px;height:44px;flex:none}
 h1{margin:0;font-size:28px;font-weight:700;font-stretch:72%;letter-spacing:.2px;line-height:1}
 .subtitle{margin:4px 0 0;color:var(--ink-2);font-size:13.5px}
+.short{display:none}
 .hright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .estado{font-size:13px;color:var(--ink-3);display:flex;gap:8px;align-items:center}
 .estado .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);display:inline-block;flex:none}
@@ -91,7 +92,10 @@ h1{margin:0;font-size:28px;font-weight:700;font-stretch:72%;letter-spacing:.2px;
 .box:not([open]) > summary::after{content:"▸"}
 .box .inner{padding:0 16px 14px}
 .box .note{font-size:12.5px;color:var(--ink-3);margin:0 0 10px}
-.vars{display:grid;gap:10px}
+.vars{display:grid;gap:16px}
+.vgrp{display:grid;gap:8px}
+.vgrp h4{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;gap:7px}
+.vgrp h4 i{width:10px;height:10px;border-radius:2px;display:inline-block}
 .var{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:2px 10px;align-items:center}
 .var label{font-size:13.5px;color:var(--ink)}
 .var .hint{grid-column:1/-1;font-size:11.5px;color:var(--ink-3);line-height:1.35}
@@ -144,6 +148,12 @@ td.barcell{width:36%}
 th.det,td.det{color:var(--ink-2)}
 th small{display:block;font-weight:400;color:var(--ink-3);font-size:11px}
 
+.delta{display:block;font-size:11.5px;font-weight:650;font-stretch:100%;line-height:1.2}
+.delta.up{color:var(--bad)} .delta.down{color:var(--ok)} .delta.eq{color:var(--ink-3);font-weight:500}
+.aviso{background:var(--warn-bg);border-left:3px solid var(--warn);color:var(--ink);font-size:13.5px;padding:9px 12px;border-radius:3px;margin:0 0 12px}
+.aviso .delta{display:inline;font-size:13px}
+.aviso .aviso-acc{color:var(--ink-2)}
+
 /* Edición de modelos */
 .mbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .mbar p{margin:0;font-size:13px;color:var(--ink-2);flex:1;min-width:240px}
@@ -151,6 +161,15 @@ th small{display:block;font-weight:400;color:var(--ink-3);font-size:11px}
 #modTable th{padding:8px 6px}
 #modTable input,#modTable select{height:32px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:0 7px;width:100%;min-width:0}
 #modTable input.n{text-align:right;font-variant-numeric:tabular-nums}
+@media (min-width:721px){
+  #modTable tr.row input,#modTable tr.row select{border-color:transparent;background:transparent}
+  #modTable tr.row:hover input,#modTable tr.row:hover select{border-color:var(--rule);background:var(--surface)}
+  #modTable tr.row input:focus,#modTable tr.row select:focus{border-color:var(--focus);background:var(--surface)}
+  #modTable tr.row input.changed,#modTable tr.row select.changed{background:var(--edit-bg);border-color:var(--warn)}
+  #modTable tr.row input.invalid{background:var(--bad-bg);border-color:var(--bad)}
+  #modTable tr.row select{background-image:none}
+  #modTable tr.row td{border-bottom-color:var(--soft)}
+}
 #modTable .w-anio{width:74px} #modTable .w-comb{min-width:140px}
 #modTable .w-kml{width:78px} #modTable .w-p{min-width:120px}
 #modTable td.calc{font-weight:700;color:var(--ink)}
@@ -173,6 +192,7 @@ tr.nuevo td{background:var(--new-bg)}
 .kpis div{border-top:3px solid var(--brand);padding-top:6px}
 .kpis b{display:block;white-space:nowrap;font-size:24px;font-weight:700;font-stretch:80%;font-variant-numeric:tabular-nums}
 .kpis span{font-size:12.5px;color:var(--ink-2)}
+.kpis span .delta{display:inline;margin-left:4px}
 .brk td{white-space:normal} .brk td.num{white-space:nowrap}
 .brk td.fx{font-size:12px;color:var(--ink-3);min-width:220px;display:table-cell}
 .brk td .sw{float:left;width:10px;height:10px;border-radius:2px;margin:5px 7px 0 0}
@@ -203,15 +223,18 @@ tr.nuevo td{background:var(--new-bg)}
   .brand img{width:34px;height:34px}
   h1{font-size:21px}
   .subtitle{display:none}
-  .hright{width:100%;justify-content:flex-end}
-  .hright .estado{margin-right:auto}
+  h1 .long{display:none} h1 .short{display:inline}
+  .hright{width:calc(100% + 54px);margin-left:-54px;justify-content:flex-end;flex-wrap:nowrap}
+  .hright .estado{margin-right:auto;font-size:12.5px}
+  .rbar .f{flex:1 1 100%}
+  .tab{white-space:nowrap}
   .btn{height:40px}
   .btn.install{display:none}
   .side{grid-template-columns:minmax(0,1fr)}
   .var{grid-template-columns:minmax(0,1fr) 150px}
   .inp input,.fuel input.nombre{height:40px;font-size:16px}
   .tab{flex:1;padding:10px 8px}
-  .rbar .f{flex:1} .f select{min-width:0;width:100%;height:40px;font-size:16px}
+  .f select{min-width:0;width:100%;height:40px;font-size:16px}
   .rbar .chk,#btnCsv{display:none}
   .showdet .det{display:none} .showdet td.barcell,.showdet th.barcell{display:table-cell}
   td.barcell{width:auto} .bar{min-width:90px}
@@ -247,7 +270,7 @@ tr.nuevo td{background:var(--new-bg)}
     <div class="brand">
       <img src="icons/icon-192.png" alt="" width="44" height="44">
       <div>
-        <h1>Simulador de costo por km</h1>
+        <h1><span class="long">Simulador de costo por km</span><span class="short">Costo por km</span></h1>
         <p class="subtitle">Costo mensual y por km de cada modelo, con precios ACARA y de referencia</p>
       </div>
     </div>
@@ -283,17 +306,23 @@ const LS_DATA = "simkm_datos";       // última copia descargada, para abrir sin
 
 /* Variables del simulador. pct: se muestra en % y se guarda como fracción. */
 const VARIABLES = [
-  { k:"recorrido_mes",        label:"Recorrido por mes",          suf:"km",    dec:0 },
-  { k:"km_litro",             label:"Km por litro",               suf:"km/L",  dec:1, hint:"General. Cada modelo puede tener el suyo." },
-  { k:"amortizacion_anios",   label:"Amortización",               suf:"años",  dec:1 },
-  { k:"valor_residual_pct",   label:"Valor residual",             suf:"%", pct:true, dec:2, hint: p => `Residual = precio ÷ (1 + ${fmtPct(p.valor_residual_pct)}) → ${fmtPct(1/(1+p.valor_residual_pct))} del precio.` },
-  { k:"seguro_pct",           label:"Seguro",                     suf:"%", pct:true, dec:2, hint:"Por mes = precio × % ÷ 6." },
-  { k:"patente_pct",          label:"Patente",                    suf:"%", pct:true, dec:3, hint:"Por mes = precio × %." },
-  { k:"rep_menores_pct",      label:"Reparaciones menores",       suf:"%", pct:true, dec:2, hint:"Del precio, repartido en los años de amortización." },
-  { k:"otras_rep_pct",        label:"Otras reparaciones",         suf:"%", pct:true, dec:2, hint:"Del precio, repartido en los años de amortización." },
-  { k:"service_cada_km",      label:"Service cada",               suf:"km",    dec:0 },
-  { k:"cubiertas_cambio_km",  label:"Cambio de cubiertas cada",   suf:"km",    dec:0 },
-  { k:"cubiertas_por_cambio", label:"Cubiertas por cambio",       suf:"u.",    dec:0 },
+  { k:"recorrido_mes",        grp:"uso",  label:"Recorrido por mes",        suf:"km",    dec:0 },
+  { k:"km_litro",             grp:"uso",  label:"Km por litro",             suf:"km/L",  dec:1, hint:"Salvo los modelos que tienen uno propio." },
+  { k:"amortizacion_anios",   grp:"veh",  label:"Amortización",             suf:"años",  dec:1 },
+  { k:"valor_residual_pct",   grp:"veh",  label:"Valor residual",           suf:"%", pct:true, dec:2, hint: p => `Residual = precio ÷ (1 + ${fmtPct(p.valor_residual_pct)}) = ${fmtPct(1/(1+p.valor_residual_pct), 1)} del precio.` },
+  { k:"service_cada_km",      grp:"mant", label:"Service cada",             suf:"km",    dec:0 },
+  { k:"cubiertas_cambio_km",  grp:"mant", label:"Cambio de cubiertas cada", suf:"km",    dec:0 },
+  { k:"cubiertas_por_cambio", grp:"mant", label:"Cubiertas por cambio",     suf:"u.",    dec:0 },
+  { k:"rep_menores_pct",      grp:"mant", label:"Reparaciones menores",     suf:"%", pct:true, dec:2 },
+  { k:"otras_rep_pct",        grp:"mant", label:"Otras reparaciones",       suf:"%", pct:true, dec:2, hint:"Reparaciones: % del precio repartido en los años de amortización." },
+  { k:"seguro_pct",           grp:"imp",  label:"Seguro",                   suf:"%", pct:true, dec:2, hint:"Por mes = precio × % ÷ 6." },
+  { k:"patente_pct",          grp:"imp",  label:"Patente (mensual)",        suf:"%", pct:true, dec:3 },
+];
+const GRUPOS_VAR = [
+  { k:"uso",  nombre:"Uso y combustible", color:"var(--c-comb)" },
+  { k:"veh",  nombre:"Vehículo",           color:"var(--c-veh)" },
+  { k:"mant", nombre:"Mantenimiento",      color:"var(--c-mant)" },
+  { k:"imp",  nombre:"Seguro y patente",   color:"var(--c-imp)" },
 ];
 
 /* Conceptos del costo, en el orden de la planilla, con su categoría */
@@ -428,11 +457,15 @@ function actualizarEstado(){
   $("#btnGuardar").disabled = !d || state.offline;
   $("#btnDescartar").hidden = !d;
   if(d) setEstado("dirty", "Cambios sin guardar");
-  else if(state.offline) setEstado("err", ultimoGuardado ? `Sin conexión · datos del ${ultimoGuardado}` : "Sin conexión");
+  else if(state.offline) setEstado("err", ultimoGuardado ? `Sin conexión · guardado ${ultimoGuardado}` : "Sin conexión");
   else setEstado("ok", ultimoGuardado ? `Guardado ${ultimoGuardado}` : "Al día");
   const n = $("#tabModN"); if(n) n.textContent = state.cur.models.length;
 }
-const fechaCorta = t => new Date(t).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
+const fechaCorta = t => {
+  const d = new Date(t), hoy = new Date();
+  const hora = d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+  return d.toDateString() === hoy.toDateString() ? `hoy ${hora}` : `${d.toLocaleDateString("es-AR",{day:"numeric",month:"numeric"})} ${hora}`;
+};
 
 async function leer(){
   const [p, f, m] = await Promise.all([
@@ -473,7 +506,7 @@ async function iniciar(){
       state.offline = true;
       const cuando = fechaCorta(copia.t);
       $("#offline")?.remove();
-      $("header.top").insertAdjacentHTML("afterend", `<div class="offline" id="offline" role="status">${navigator.onLine ? "No se pudo conectar con Supabase." : "Sin conexión."} Estás viendo los datos descargados el ${cuando}; podés simular, pero no guardar. <button class="linkbtn" type="button" id="btnRetry">Reintentar</button></div>`);
+      $("header.top").insertAdjacentHTML("afterend", `<div class="offline" id="offline" role="status">${navigator.onLine ? "No se pudo conectar con Supabase." : "Sin conexión."} Estás viendo los datos descargados (${cuando}); podés simular, pero no guardar. <button class="linkbtn" type="button" id="btnRetry">Reintentar</button></div>`);
       $("#btnRetry").onclick = iniciar;
       cargarEnPantalla(copia.d);
       return;
@@ -530,6 +563,7 @@ function armar(){
           <span class="spacer"></span>
           <button class="btn ghost" type="button" id="btnCsv">Exportar CSV</button>
         </div>
+        <div class="aviso" id="simAviso" role="status" hidden></div>
         <div class="legend" id="legend"></div>
         <div class="tablebox"><table id="simTable"></table></div>
         <p class="note" style="font-size:12.5px;color:var(--ink-3);margin:10px 2px 0">Montos por mes con el recorrido indicado. Tocá una fila para ver cómo se calcula cada concepto.</p>
@@ -593,12 +627,14 @@ function marcarCambio(el){
 /* ---------- Variables ---------- */
 function renderVars(){
   const P = state.cur.params, S = state.saved.params;
-  $("#vars").innerHTML = VARIABLES.map(v => `
+  $("#vars").innerHTML = GRUPOS_VAR.map(g => `
+    <div class="vgrp"><h4><i style="background:${g.color}"></i>${esc(g.nombre)}</h4>
+    ${VARIABLES.filter(v => v.grp === g.k).map(v => `
     <div class="var">
       <label for="v-${v.k}">${esc(v.label)}</label>
       <div class="inp"><input id="v-${v.k}" data-key="v-${v.k}" inputmode="decimal" autocomplete="off"><span class="suf">${esc(v.suf)}</span></div>
       ${v.hint ? `<div class="hint" id="h-${v.k}"></div>` : ""}
-    </div>`).join("");
+    </div>`).join("")}</div>`).join("");
   for(const v of VARIABLES){
     const el = $(`#v-${v.k}`);
     campoNum(el, () => P[v.k], n => { P[v.k] = n; }, { pct:v.pct, maxDec:v.dec, positivo: ["recorrido_mes","km_litro","amortizacion_anios","service_cada_km","cubiertas_cambio_km"].includes(v.k) });
@@ -668,8 +704,45 @@ function renderLegend(){
 }
 function filasSim(){
   const { params:P, fuels:F, models:M } = state.cur;
+  const hayCambios = dirty();
   return sortModels(M).filter(m => !state.filtroModelo || m.modelo.trim().toUpperCase() === state.filtroModelo)
-    .map(m => ({ m, r: calcular(m, P, F) }));
+    .map(m => {
+      const r = calcular(m, P, F);
+      const sv = hayCambios && state.saved.models.find(x => x.id === m.id);
+      const antes = sv ? calcular(sv, state.saved.params, state.saved.fuels).km : null;
+      return { m, r, antes };
+    });
+}
+/* Variación del costo por km contra lo guardado */
+function delta(ahora, antes){
+  if(!Number.isFinite(ahora) || !Number.isFinite(antes) || !antes) return "";
+  const d = ahora / antes - 1;
+  if(Math.abs(d) < 0.0005) return `<span class="delta eq">sin cambio</span>`;
+  return `<span class="delta ${d > 0 ? "up" : "down"}" title="Guardado: ${fmt$(antes, 2)}">${d > 0 ? "▲" : "▼"} ${fmtN(Math.abs(d)*100, 1)} %</span>`;
+}
+/* Qué cambió respecto de lo guardado, para el aviso de simulación */
+function cambios(){
+  const c = [], S = state.saved, C = state.cur;
+  for(const v of VARIABLES) if(Math.abs(C.params[v.k] - S.params[v.k]) > 1e-12) c.push(v.label);
+  for(const f of C.fuels){ const sf = S.fuels.find(x => x.codigo === f.codigo); if(!sf || +sf.precio_litro !== +f.precio_litro || sf.nombre.trim() !== f.nombre.trim()) c.push(f.nombre.trim() || "combustible nuevo"); }
+  if(S.fuels.some(sf => !C.fuels.find(f => f.codigo === sf.codigo))) c.push("combustible quitado");
+  const nm = C.models.filter(m => { const sv = S.models.find(x => x.id === m.id);
+    return !sv || ["modelo","anio","combustible","km_litro","precio_vehiculo","precio_service","precio_cubierta","precio_vtv"].some(k => String(sv[k] ?? "").trim() !== String(m[k] ?? "").trim()); }).length
+    + S.models.filter(sv => !C.models.find(m => m.id === sv.id)).length;
+  if(nm) c.push(`${nm} modelo${nm > 1 ? "s" : ""}`);
+  return c;
+}
+function renderAvisoSim(filas){
+  const el = $("#simAviso"); if(!el) return;
+  if(!dirty()){ el.hidden = true; return; }
+  const comp = filas.filter(x => Number.isFinite(x.antes) && Number.isFinite(x.r.km));
+  const prom = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+  const antes = prom(comp.map(x => x.antes)), ahora = prom(comp.map(x => x.r.km));
+  const lista = cambios();
+  el.hidden = false;
+  el.innerHTML = `<b>Simulando sin guardar.</b> Cambiaste ${esc(lista.slice(0, 4).join(", "))}${lista.length > 4 ? ` y ${lista.length - 4} más` : ""}.
+    ${comp.length ? `Costo por km promedio: ${fmt$(antes, 2)} → <b>${fmt$(ahora, 2)}</b> ${delta(ahora, antes)}.` : ""}
+    <span class="aviso-acc">Los datos guardados no cambian hasta tocar <b>Guardar</b>.</span>`;
 }
 function renderSim(){
   const sel = $("#fModelo"); if(!sel) return;
@@ -678,6 +751,7 @@ function renderSim(){
   sel.innerHTML = `<option value="">Todos los modelos</option>` + nombres.map(n => `<option ${n===state.filtroModelo?"selected":""}>${esc(n)}</option>`).join("");
 
   const filas = filasSim();
+  renderAvisoSim(filas);
   const tabla = $("#simTable");
   tabla.classList.toggle("showdet", state.detalle);
   if(!filas.length){ tabla.innerHTML = `<tbody><tr><td><div class="empty" style="border:0"><b>No hay modelos cargados</b>Agregalos en la pestaña Modelos y precios.</div></td></tr></tbody>`; return; }
@@ -690,7 +764,7 @@ function renderSim(){
     ${CONCEPTOS.map(c => `<th class="num det">${esc(c.nombre)}<small>por mes</small></th>`).join("")}
   </tr></thead><tbody>`;
   let grupo = null;
-  for(const { m, r } of filas){
+  for(const { m, r, antes } of filas){
     const g = m.modelo.trim().toUpperCase();
     if(g !== grupo){
       grupo = g;
@@ -704,7 +778,7 @@ function renderSim(){
     const kmlPropio = m.km_litro != null && m.km_litro > 0;
     html += `<tr class="row" data-id="${esc(m.id)}" tabindex="0">
       <td class="anio">${esc(m.anio)}${m.anio >= anioActual ? `<span class="tag new">0 km</span>` : ""}${!r.fuel ? `<span class="tag warn">sin combustible</span>` : ""}${!(m.precio_vehiculo > 0) ? `<span class="tag warn">sin precio</span>` : ""}${kmlPropio ? `<span class="tag" style="background:var(--mute-bg);color:var(--ink-2)">${fmtN(m.km_litro,1)} km/L</span>` : ""}</td>
-      <td class="num ckm">${fmt$(r.km, 2)}</td>
+      <td class="num ckm">${fmt$(r.km, 2)}${antes != null ? delta(r.km, antes) : ""}</td>
       <td class="barcell"><div class="bar" role="img" aria-label="Composición del costo">${segs}</div></td>
       <td class="num hide-m">${fmt$(r.mes)}</td>
       <td class="num hide-m">${fmt$(m.precio_vehiculo)}</td>
@@ -747,7 +821,7 @@ function abrirDetalle(id, refrescar){
     </div>
     <p class="meta">${m.anio >= anioActual ? "0 km · " : ""}Precio ACARA ${fmt$(pr)} · ${esc(r.fuel ? r.fuel.nombre : "sin combustible")} · ${fmtN(rec)} km por mes</p>
     <div class="kpis">
-      <div><b>${fmt$(r.km, 2)}</b><span>Costo por km</span></div>
+      <div><b>${fmt$(r.km, 2)}</b><span>Costo por km ${(() => { const sv = dirty() && state.saved.models.find(x => x.id === m.id); return sv ? delta(r.km, calcular(sv, state.saved.params, state.saved.fuels).km) : ""; })()}</span></div>
       <div><b>${fmt$(r.mes)}</b><span>Costo por mes</span></div>
       <div><b>${fmt$(r.anio)}</b><span>Costo por año</span></div>
     </div>
