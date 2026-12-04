@@ -733,7 +733,8 @@ function aplicarFiltros(){
 const SORTERS = {
   severidad:r=>r.sev, dominio:r=>r.dominio, periodo:r=>r.periodo, zona:r=>r.zona,
   km_gv:r=>r.km_gv??-1, km_gps:r=>r.km_gps??-1, km_ypf:r=>r.km_ypf??-1, km_referencia:r=>r.km_referencia??-1,
-  difGv:r=>r.difGv===null?-1:Math.abs(r.difGv), estado:r=>r.estado
+  difGv:r=>r.difGv===null?-1:Math.abs(r.difGv), difGps:r=>r.difGps===null?-1:Math.abs(r.difGps),
+  difYpf:r=>r.difYpf===null?-1:Math.abs(r.difYpf), estado:r=>r.estado
 };
 function ordenar(){
   const {key,dir} = state.sort, g = SORTERS[key];
@@ -934,6 +935,8 @@ function conectarPager(){
   if(next) next.onclick=()=>ir(1);
 }
 
+// Diferencia de una fuente contra la referencia; en rojo si supera la tolerancia
+const celdaDif = (d, tol) => `<td class="num ${d===null?"":Math.abs(d)>tol?"dif-bad":"dif-ok"}">${pct(d)}</td>`;
 function renderTabla(){
   const p = $("#p-detalle"), rs = state.filtered;
   if(!rs.length){ p.innerHTML = `<div class="empty"><b>No hay vehículos-mes con estos filtros.</b>Ampliá el rango de meses o desmarcá “Solo desvíos”.</div>`; return; }
@@ -946,8 +949,8 @@ function renderTabla(){
     <thead><tr>
       ${th("dominio","Patente")}${th("periodo","Mes")}${th("zona","Zona")}
       ${th("km_gv","Informe GV","num c-gv")}${th("km_gps","GPS","num c-gps")}${th("km_ypf","Odómetro YPF","num c-ypf")}
-      <th aria-label="Comparación visual"></th>
-      ${th("km_referencia","Referencia","num")}${th("difGv","Informe GV vs ref.","num")}${th("estado","Estado")}<th>Motivo</th>
+      ${th("km_referencia","Referencia","num")}
+      ${th("difGv","Dif. Informe GV","num c-gv")}${th("difGps","Dif. GPS","num c-gps")}${th("difYpf","Dif. Odómetro","num c-ypf")}<th>Motivo</th>
     </tr></thead>
     <tbody>${slice.map((r,i)=>`
       <tr data-i="${state.page*ROWS_PER_PAGE+i}" tabindex="0">
@@ -957,10 +960,8 @@ function renderTabla(){
         <td class="num c-gv">${fmt(r.km_gv)}</td>
         <td class="num c-gps">${fmt(r.km_gps)}</td>
         <td class="num c-ypf">${fmt(r.km_ypf)}${r.km_ypf!==null?`<span class="cov">cubre ${fmt((r.cobertura_ypf||0)*100)} %</span>`:""}</td>
-        <td>${miniBars(r)}</td>
         <td class="num">${fmt(r.km_referencia)}</td>
-        <td class="num ${r.difGv!==null && Math.abs(r.difGv)>state.f.tol?"dif-bad":"dif-ok"}">${pct(r.difGv)}</td>
-        <td><span class="tag ${r.nivel}">${esc(r.estado)}</span></td>
+        ${celdaDif(r.difGv, state.f.tol)}${celdaDif(r.difGps, state.f.tol)}${celdaDif(r.difYpf, state.f.tol + MARGEN_YPF_PCT)}
         <td class="why">${esc(r.motivo)}</td>
       </tr>`).join("")}
     </tbody>

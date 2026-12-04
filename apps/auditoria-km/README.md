@@ -12,7 +12,7 @@ Es HTML y JavaScript puro, sin build, igual que `indicadores_gv` y `gps_resumen_
 
 ## Qué hace
 
-- **Vehículo y mes**: tabla con los km de las tres fuentes, el km de referencia por consenso, la diferencia del Informe GV contra esa referencia, un estado y el motivo. Se ordena por gravedad.
+- **Vehículo y mes**: tabla con los km de las tres fuentes, el km de referencia por consenso, la diferencia porcentual de cada fuente contra esa referencia (en rojo si supera la tolerancia) y el motivo. Se ordena por gravedad.
 - **Matriz por vehículo**: patentes × meses coloreadas según el resultado, con los vehículos más problemáticos arriba.
 - **Desvíos por tipo**: los casos agrupados por tipo de problema.
 - **Detalle de vehículo** (clic en cualquier fila o celda): gráfico de las tres fuentes mes a mes y todas las cargas de YPF con su odómetro, marcando cuáles se usaron y cuáles se descartaron.
