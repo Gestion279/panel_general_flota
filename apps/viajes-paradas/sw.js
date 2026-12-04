@@ -2,7 +2,7 @@
 // panel "instalable" (ícono en el escritorio / "Agregar a pantalla de
 // inicio" en el celular) y para que, una vez abierto una vez, siga
 // funcionando aunque no haya conexión.
-const CACHE_NAME = 'flota-gps-v3';
+const CACHE_NAME = 'flota-gps-v4';
 const APP_SHELL = [
   './',
   './index.html',

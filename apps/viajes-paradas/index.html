@@ -477,7 +477,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     gap: 16px;
     position: relative;
   }
-  .brand{ display:flex; flex-direction:column; gap:4px; min-width:260px; }
+  .brand{ display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:12px; row-gap:4px; align-items:center; min-width:260px; }
+  .brand > *:not(.brand-logo){ grid-column:2; }
+  .brand-logo{ grid-column:1; grid-row:1 / span 3; width:46px; height:46px; border-radius:11px; background:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.18); }
   .brand .eyebrow{
     font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
     color: #9FB3D9; font-weight: 600;
@@ -885,6 +887,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     header.topbar{ padding: 14px 14px 12px 14px; gap:10px; }
     .brand{ min-width:0; width:100%; }
     .brand h1{ font-size:18px; }
+    .brand-logo{ width:38px; height:38px; border-radius:9px; }
     .route-track{ width:140px; }
     .toolbar{ width:100%; gap:8px; }
     .toolbar .upload-btn, .toolbar .icon-btn{
@@ -956,6 +959,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
 <header class="topbar">
   <div class="brand">
+    <img class="brand-logo" src="./icons/icon-192.png" alt="" width="46" height="46">
     <span class="eyebrow">Monitoreo de Flota · GPS</span>
     <h1>Panel de Viajes y Paradas</h1>
     <div class="route-track"><div class="route-dot"></div></div>
