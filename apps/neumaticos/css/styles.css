@@ -110,6 +110,7 @@ header.top {
 .brand { display: flex; align-items: center; gap: 10px; font: 700 27px/1.15 var(--cond); color: var(--title); margin-bottom: 4px; }
 .brand img { border-radius: 9px; }
 .sub { color: var(--muted); margin: 0; }
+.t-short { display: none; }
 .hright { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .aviso-banda { margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; border: 1px solid; }
 .aviso-banda.info { background: var(--info-bg); color: var(--info); border-color: color-mix(in srgb, var(--info) 30%, transparent); }
@@ -346,6 +347,11 @@ dialog:not([open]) { display: none !important; }
   .hright { order: -1; position: absolute; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); padding: 0; gap: 6px; }
   .hright .btn { min-height: 40px; padding: 8px 10px; }
   .t-long { display: none; }
+  .t-short { display: inline; }
+}
+/* Celular angosto: el botón del panel ocupa el lugar del logo */
+@media (max-width: 420px) {
+  .brand img { display: none; }
 
   .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
   .kpi { padding: 10px 12px; }
