@@ -239,6 +239,7 @@ td.why .tag{margin-right:4px}
 .mc.rv{background:var(--surface);font-weight:600;box-shadow:inset 0 0 0 1px currentColor}
 .mc.sc.rv{box-shadow:inset 0 0 0 1px var(--bad)}
 .mley .mute{color:var(--ink-3)}
+.fcv{font-size:12.5px;color:var(--ink-3);margin-top:-6px}.fcv b{color:var(--ink-2)}
 .fcn em{font-style:normal;margin-left:auto;font-size:12.5px;color:var(--warn);font-weight:600;white-space:nowrap}
 .nota{font-size:13px;color:var(--ink-3);margin:10px 0 0}
 
@@ -311,6 +312,7 @@ table.pv tbody tr{cursor:pointer}
   .fgrid{gap:8px}
   .fc{padding:10px 12px;gap:4px;border-radius:8px}
   .fc .fcb,.fc .fcm,.fc ul,.fct{display:none}
+  .fcv{margin-top:0;font-size:11.5px} .fcx{display:none}
   .fch b{font-size:12.5px;font-weight:500;color:var(--ink-2)}
   .fcn{font-size:12px}
   .fcn span{font-size:26px}
@@ -873,7 +875,7 @@ function armarEsqueleto(){
       <label class="f">Hasta<select id="fHasta">${opts(state.periodos, state.f.hasta, mesLabel)}</select></label>
       <label class="f zona">Zona<select id="fZona"><option value="">Todas</option>${opts(state.zonas, state.f.zona)}</select></label>
       <div class="f tol"><span id="tolLbl">Tolerancia</span><div class="seg" role="group" aria-labelledby="tolLbl">${TOLS.map(t=>`<button type="button" data-tol="${t}" aria-pressed="${t===state.f.tol}">${t} %</button>`).join("")}</div></div>
-      <label class="chk"><input id="fDesv" type="checkbox"> Solo meses con error</label>
+      <label class="chk"><input id="fDesv" type="checkbox"> Solo registros con error</label>
       <label class="chk"><input id="fAct" type="checkbox"> Meses sin actividad</label>
       <span class="spacer"></span>
       <button class="btn ghost" id="btnCsv" type="button">Exportar CSV</button>
@@ -969,14 +971,16 @@ function renderFuentes(){
     const d = def[k], total = d.filas.length;
     const porMes = meses.map(m => d.filas.filter(r=>r.periodo===m).length);
     const mx = Math.max(...porMes, 1);
-    const tasa = k==="sc" ? "revisar a mano" : (comparables ? `${fmt(d.filas.length/comparables*100)} % de los meses` : "");
+    const tasa = k==="sc" ? "revisar a mano" : (comparables ? `${fmt(d.filas.length/comparables*100)} % de los registros` : "");
+    const nVeh = new Set(d.filas.map(r=>r.dominio)).size;
     return `<article class="fc fc-${k}">
       <div class="fch"><span class="sw"></span><b>${NOMBRE_FUENTE[k]}</b><span class="fct">${tasa}</span></div>
-      <div class="fcn"><span>${fmt(total)}</span>${k==="sc" ? (total===1?"mes":"meses") : (total===1?"mes con error":"meses con error")}${d.rev ? `<em>+ ${fmt(d.rev)} a revisar</em>` : ""}</div>
-      <div class="fcb" aria-hidden="true">${porMes.map((v,i)=>`<i style="height:${Math.max(v?4:2, v/mx*34).toFixed(0)}px" title="${mesLabel(meses[i])}: ${v}"></i>`).join("")}</div>
+      <div class="fcn"><span>${fmt(total)}</span>${total===1?"registro":"registros"}${k==="sc" ? "" : " con error"}${d.rev ? `<em>+ ${fmt(d.rev)} a revisar</em>` : ""}</div>
+      <div class="fcv">${total ? `en <b>${fmt(nVeh)}</b> ${nVeh===1?"vehículo":"vehículos"}<span class="fcx"> · un registro es un vehículo en un mes</span>` : `<span class="fcx">Un registro es un vehículo en un mes</span>`}</div>
+      <div class="fcb" aria-hidden="true">${porMes.map((v,i)=>`<i style="height:${Math.max(v?4:2, v/mx*34).toFixed(0)}px" title="${mesLabel(meses[i])}: ${v} ${v===1?"registro":"registros"}"></i>`).join("")}</div>
       <div class="fcm" aria-hidden="true"><span>${mesLabel(meses[0])}</span><span>${mesLabel(meses[meses.length-1])}</span></div>
       <ul>${d.items.map(([l,v,tab,info]) => `<li${info?' class="info"':""}><span>${l}</span>${tab && v ? `<button class="linkbtn" type="button" data-ir="${tab}">${fmt(v)}</button>` : `<b>${typeof v==="number"?fmt(v):v}</b>`}</li>`).join("")}</ul>
-      ${d.filas.length ? `<button class="linkbtn ver" type="button" data-fuente="${k}">Ver estos meses →</button>` : `<span class="ver mute">Sin meses con error</span>`}
+      ${d.filas.length ? `<button class="linkbtn ver" type="button" data-fuente="${k}">Ver estos registros →</button>` : `<span class="ver mute">Sin registros con error</span>`}
     </article>`;
   };
   const comp = base.filter(r => !r.excede && r.km_gv!==null && r.km_gps!==null && r.km_ypf!==null && r.cobertura_ypf>=0.9 && r.km_referencia!==null);
@@ -984,9 +988,9 @@ function renderFuentes(){
   const dif = k => pct(tRef ? (sum(k)-tRef)/tRef*100 : null);
   box.innerHTML = `
     <div class="fhead"><h2 id="fTit">¿Qué fuente falla?</h2>
-      <span>${fmt(activos.length)} vehículos-mes con actividad · ${fmt(comparables)} con referencia${state.comun && state.f.desde===state.comun.desde && state.f.hasta===state.comun.hasta ? ` · período con las tres fuentes: ${mesLabel(state.comun.desde)} a ${mesLabel(state.comun.hasta)}` : ""}</span></div>
+      <span>${fmt(activos.length)} registros con actividad (${fmt(new Set(activos.map(r=>r.dominio)).size)} vehículos × ${fmt(meses.length)} meses) · ${fmt(comparables)} con referencia${state.comun && state.f.desde===state.comun.desde && state.f.hasta===state.comun.hasta ? ` · período con las tres fuentes: ${mesLabel(state.comun.desde)} a ${mesLabel(state.comun.hasta)}` : ""}</span></div>
     <div class="fgrid">${["gv","gps","ypf","sc"].map(tarjeta).join("")}</div>
-    ${comp.length ? `<p class="ftot">Totales de los ${fmt(comp.length)} meses con las tres fuentes completas, contra la referencia por consenso (${fmt(tRef)} km): <b class="c-gv">Informe GV ${dif("km_gv")}</b> · <b class="c-gps">GPS ${dif("km_gps")}</b> · <b class="c-ypf">Odómetro ${dif("km_ypf")}</b></p>` : ""}`;
+    ${comp.length ? `<p class="ftot">Totales de los ${fmt(comp.length)} registros con las tres fuentes completas, contra la referencia por consenso (${fmt(tRef)} km): <b class="c-gv">Informe GV ${dif("km_gv")}</b> · <b class="c-gps">GPS ${dif("km_gps")}</b> · <b class="c-ypf">Odómetro ${dif("km_ypf")}</b></p>` : ""}`;
   box.querySelectorAll("[data-fuente]").forEach(b => b.onclick = () => {
     state.f.fuente = b.dataset.fuente; aplicarFiltros(); irA("detalle");
     $("#p-detalle").scrollIntoView({block:"start", behavior:"smooth"});
@@ -996,7 +1000,7 @@ function renderFuentes(){
 function renderChipFuente(){
   const box = $("#chipFuente"); if(!box) return;
   const k = state.f.fuente;
-  box.innerHTML = k ? `<div class="chipf">Mostrando: ${k==="sc" ? "meses sin consenso" : `meses con error de ${NOMBRE_FUENTE[k]}`} <button class="linkbtn" type="button" id="chipX">Quitar filtro</button></div>` : "";
+  box.innerHTML = k ? `<div class="chipf">Mostrando: ${k==="sc" ? "registros sin consenso" : `registros con error de ${NOMBRE_FUENTE[k]}`} <button class="linkbtn" type="button" id="chipX">Quitar filtro</button></div>` : "";
   if(k) $("#chipX").onclick = () => { state.f.fuente = ""; aplicarFiltros(); };
 }
 
@@ -1062,7 +1066,7 @@ function conectarPager(){
 
 function renderTabla(){
   const p = $("#p-detalle"), rs = state.filtered;
-  if(!rs.length){ p.innerHTML = `<div class="empty"><b>No hay vehículos-mes con estos filtros.</b>Ampliá el rango de meses o desmarcá “Solo meses con error”.</div>`; return; }
+  if(!rs.length){ p.innerHTML = `<div class="empty"><b>No hay registros con estos filtros.</b>Ampliá el rango de meses o desmarcá “Solo registros con error”.</div>`; return; }
   const pages = Math.ceil(rs.length/ROWS_PER_PAGE); state.page = Math.min(state.page, pages-1);
   const slice = rs.slice(state.page*ROWS_PER_PAGE, (state.page+1)*ROWS_PER_PAGE);
   if(esCelular()){ renderTarjetas(p, rs, slice, pages); return; }
@@ -1151,7 +1155,7 @@ function renderMatriz(){
       const c = celdaMatriz(porDom[v.d][m]);
       return `<td><button class="mc ${c.k}" type="button" data-d="${esc(v.d)}" data-m="${m}" title="${esc(c.t)}" aria-label="${esc(v.d)} ${mesLabel(m)}: ${esc(c.t)}">${c.v}</button></td>`;
     }).join("")}<td class="peor">${v.peor ? `<i class="mc ${v.peor}">${SIGLA[v.peor]} · ${v.pn}</i>` : `<i class="mc ok">—</i>`}</td></tr>`).join("")}</tbody>
-    <tfoot><tr><th class="rowh">Meses con error</th>${tot.map(t=>`<th>${t}</th>`).join("")}<th class="peor"></th></tr></tfoot>
+    <tfoot><tr><th class="rowh">Vehículos con error</th>${tot.map(t=>`<th>${t}</th>`).join("")}<th class="peor"></th></tr></tfoot>
   </table></div>
   <p class="nota">Ordenado por cantidad de meses con error. Los meses que coinciden quedan casi en blanco para que se vean solo los problemas. Tocá una celda para abrir el vehículo en ese mes.</p>`;
   p.querySelectorAll("button.mc[data-d]").forEach(c => c.onclick = () => abrirVehiculo(c.dataset.d, c.dataset.m));
@@ -1189,7 +1193,7 @@ function renderAlertas(){
   const hSaltos = saltos.length ? `<div class="ag"><h3>Salto de odómetro YPF <span class="tag t-ypf">${fmt(saltos.length)}</span></h3>
     <p>La diferencia entre la primera y la última carga del mes supera ${fmt(MAX_KM_REGISTRO)} km: odómetro mal tipeado en el surtidor (tabla <code>ypf_consumos</code>). Esas lecturas no se usan para calcular km.</p>
     <ul>${saltos.map(x=>`<li data-d="${esc(x.dominio)}" data-m="${x.periodo}" tabindex="0" title="${x.primera.toLocaleString("es-AR")} (${fecha(x.fechaPrimera)}) → ${x.ultima.toLocaleString("es-AR")} (${fecha(x.fechaUltima)}) · ${x.cargas} cargas"><span><b>${esc(x.dominio)}</b> ${mesLabel(x.periodo)}</span><span class="num">${fmt(x.km)} km</span></li>`).join("")}</ul></div>` : "";
-  p.innerHTML = html || hSaltos ? `<div class="alert-groups">${html}${hSaltos}</div>` : `<div class="empty"><b>No hay errores con estos filtros.</b>Todos los vehículos-mes coinciden dentro del ${state.f.tol} %.</div>`;
+  p.innerHTML = html || hSaltos ? `<div class="alert-groups">${html}${hSaltos}</div>` : `<div class="empty"><b>No hay errores con estos filtros.</b>Todos los registros coinciden dentro del ${state.f.tol} %.</div>`;
   p.querySelectorAll("li[data-d]").forEach(li => { const open = () => abrirVehiculo(li.dataset.d, li.dataset.m); li.onclick = open; li.onkeydown = e => { if(e.key==="Enter") open(); }; });
 }
 

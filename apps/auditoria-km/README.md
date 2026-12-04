@@ -12,7 +12,7 @@ Es HTML y JavaScript puro, sin build, igual que `indicadores_gv` y `gps_resumen_
 
 ## Qué hace
 
-- **¿Qué fuente falla?**: arriba de todo, una tarjeta por fuente (Informe GV, GPS, odómetro YPF) y otra para los meses sin consenso, con los meses con error, el desglose por tipo y la evolución mes a mes. "Ver estos meses" filtra la tabla por esa fuente. Debajo, los totales del período contra la referencia por consenso.
+- **¿Qué fuente falla?**: arriba de todo, una tarjeta por fuente (Informe GV, GPS, odómetro YPF) y otra para los meses sin consenso, con los registros con error (un registro es un vehículo en un mes) y en cuántos vehículos están, el desglose por tipo y la evolución mes a mes. "Ver estos registros" filtra la tabla por esa fuente. Debajo, los totales del período contra la referencia por consenso.
 - **Vehículo y mes**: tabla con los km de las tres fuentes, el km de referencia (y qué fuentes la respaldan), la diferencia de cada fuente contra la referencia y el diagnóstico. La diferencia de la fuente con error se resalta. Por defecto se ordena por km de referencia, de mayor a menor; cualquier columna se ordena con un clic.
 - **Matriz**: patentes × meses; cada celda dice qué fuente falla (GV, GPS, YPF, 15k+, ? sin consenso, 0h sin encendido) y los meses que coinciden quedan casi en blanco. Columna con la fuente que más falla por vehículo y totales por mes.
 - **Por tipo de error**: los casos agrupados por tipo, ordenados por magnitud, incluidos los saltos de odómetro de YPF de más de 15.000 km en el mes.
