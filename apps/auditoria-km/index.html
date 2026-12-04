@@ -369,7 +369,7 @@ const LS_KEY = "auditoria_km_conexion";
 const LS_DATA = "auditoria_km_datos";
 const PAGE = 1000, ROWS_PER_PAGE = 100;
 const MIN_KM_ACTIVIDAD = 50;          // por debajo, el mes se considera sin actividad
-// Ningún vehículo de la flota recorre esto en un mes ni entre dos cargas:
+// Ningún vehículo de la flota recorre esto en un mes:
 // cualquier registro por encima es un error de carga (dígito de más, odómetro mal tipeado).
 // Se avisa y se deja fuera de los totales, pero nunca se modifica en Supabase.
 const MAX_KM_REGISTRO = 15000;
@@ -408,8 +408,9 @@ async function cargarTodo(){
 
 const n = v => v===null || v===undefined ? null : Number(v);
 
-/* Saltos de odómetro entre cargas consecutivas de YPF (datos crudos, sin limpiar).
-   Una carga es alerta si el odómetro avanza más de MAX_KM_REGISTRO desde la carga anterior. */
+/* Km por odómetro dentro de cada mes en YPF (datos crudos, sin limpiar).
+   Por vehículo y mes se toma la primera y la última carga con odómetro; el mes es alerta
+   si la diferencia entre ambas supera MAX_KM_REGISTRO. */
 async function cargarSaltosYpf(){
   const out = [];
   for(let from=0; ; from+=PAGE){
@@ -422,18 +423,27 @@ async function cargarSaltosYpf(){
   return calcularSaltos(out);
 }
 function calcularSaltos(cargas){
-  const saltos = []; let prev = null;
-  const clave = c => String(c.vehiculo_dominio||"").toUpperCase().replace(/\s/g,"");
-  cargas = cargas.slice().sort((a,b) => clave(a).localeCompare(clave(b)) || new Date(a.fecha) - new Date(b.fecha));
+  const meses = new Map();
   cargas.forEach(c => {
     const odo = c.odometro===null || c.odometro===undefined ? null : Number(c.odometro);
-    if(c.es_combustible===false || odo===null || !(odo>0)) return;
+    if(c.es_combustible===false || odo===null || !(odo>0) || !c.fecha) return;
     const dom = String(c.vehiculo_dominio||"").toUpperCase().replace(/\s/g,"");
-    if(prev && prev.dom===dom && odo - prev.odo > MAX_KM_REGISTRO){
-      saltos.push({ dominio:dom, fecha:c.fecha, periodo:String(c.fecha).slice(0,7),
-                    fechaAnterior:prev.fecha, anterior:prev.odo, actual:odo, km:odo-prev.odo });
+    const periodo = String(c.fecha).slice(0,7), t = new Date(c.fecha).getTime();
+    const k = dom + "|" + periodo;
+    let m = meses.get(k);
+    if(!m){ m = { dominio:dom, periodo, cargas:0, primera:null, ultima:null }; meses.set(k, m); }
+    m.cargas++;
+    if(!m.primera || t < m.primera.t) m.primera = { t, fecha:c.fecha, odo };
+    if(!m.ultima || t >= m.ultima.t) m.ultima = { t, fecha:c.fecha, odo };
+  });
+  const saltos = [];
+  meses.forEach(m => {
+    const km = m.ultima.odo - m.primera.odo;
+    if(m.cargas > 1 && km > MAX_KM_REGISTRO){
+      saltos.push({ dominio:m.dominio, periodo:m.periodo, cargas:m.cargas, km,
+                    fechaPrimera:m.primera.fecha, primera:m.primera.odo,
+                    fechaUltima:m.ultima.fecha, ultima:m.ultima.odo });
     }
-    prev = { dom, odo, fecha:c.fecha };
   });
   return saltos;
 }
@@ -677,19 +687,19 @@ function renderAlertaKm(){
     gv.map(r=>fila(r.dominio, r.periodo, `<td class="pat">${esc(r.dominio)}</td><td>${mesLabel(r.periodo)}</td><td class="num dif-bad">${fmt(r.km_gv)}</td><td class="num">${fmt(r.litros_gv,1)}</td>`)).join("")}</tbody></table>`;
   const tGps = `<table><thead><tr><th>Patente</th><th>Mes</th><th class="num">Km informados</th><th class="num">Horas motor</th></tr></thead><tbody>${
     gps.map(r=>fila(r.dominio, r.periodo, `<td class="pat">${esc(r.dominio)}</td><td>${mesLabel(r.periodo)}</td><td class="num dif-bad">${fmt(r.km_gps)}</td><td class="num">${fmt(r.horas_motor,1)}</td>`)).join("")}</tbody></table>`;
-  const tYpf = `<table><thead><tr><th>Patente</th><th>Fecha</th><th class="num">Salto</th><th class="num">Odómetro anterior → actual</th></tr></thead><tbody>${
-    ypf.map(x=>fila(x.dominio, x.periodo, `<td class="pat">${esc(x.dominio)}</td><td>${fecha(x.fecha)}</td><td class="num dif-bad">${fmt(x.km)}</td><td class="num">${x.anterior.toLocaleString("es-AR")} → ${x.actual.toLocaleString("es-AR")}<small>carga anterior: ${fecha(x.fechaAnterior)}</small></td>`)).join("")}</tbody></table>`;
+  const tYpf = `<table><thead><tr><th>Patente</th><th>Mes</th><th class="num">Km en el mes</th><th class="num">Odómetro primera → última carga</th></tr></thead><tbody>${
+    ypf.map(x=>fila(x.dominio, x.periodo, `<td class="pat">${esc(x.dominio)}</td><td>${mesLabel(x.periodo)}</td><td class="num dif-bad">${fmt(x.km)}</td><td class="num">${x.primera.toLocaleString("es-AR")} → ${x.ultima.toLocaleString("es-AR")}<small>${fecha(x.fechaPrimera)} → ${fecha(x.fechaUltima)} · ${fmt(x.cargas)} cargas</small></td>`)).join("")}</tbody></table>`;
 
   box.innerHTML = `
     <div class="kmhead ${total?"hay":""}">
       <span class="kmicon" aria-hidden="true">${total?"!":"✓"}</span>
       <div><b>${total ? `${fmt(total)} ${total===1?"registro":"registros"} con más de ${fmt(MAX_KM_REGISTRO)} km` : `Sin registros con más de ${fmt(MAX_KM_REGISTRO)} km`}</b>
-      <span>Ningún vehículo de la flota recorre esa distancia en un mes ni entre dos cargas: son errores de carga a corregir en el origen. Se muestran con su valor original y no se usan en los totales.</span></div>
+      <span>Ningún vehículo de la flota recorre esa distancia en un mes: son errores de carga a corregir en el origen. Se muestran con su valor original y no se usan en los totales.</span></div>
     </div>
     <div class="kmgrid">
       ${tarjeta("gv","Gestión Vehicular","en un mes", gv, tGv, "Corregir el km del mes en la planilla de Gestión Vehicular (tabla <code>gv_indicadores_mensuales</code>).")}
       ${tarjeta("gps","GPS","en un mes", gps, tGps, "Corregir la distancia en el reporte del GPS (tabla <code>gps_reportes</code>).")}
-      ${tarjeta("ypf","Odómetro YPF","entre dos cargas", ypf, tYpf, "Odómetro mal tipeado en el surtidor (tabla <code>ypf_consumos</code>). Estas lecturas no se usan para calcular km.", state.ypfError)}
+      ${tarjeta("ypf","Odómetro YPF","entre la primera y la última carga del mes", ypf, tYpf, "Odómetro mal tipeado en el surtidor (tabla <code>ypf_consumos</code>). Estas lecturas no se usan para calcular km.", state.ypfError)}
     </div>`;
   box.querySelectorAll("tr[data-d]").forEach(tr => {
     const open = () => abrirVehiculo(tr.dataset.d, tr.dataset.m);
@@ -1040,7 +1050,7 @@ async function iniciar(){
     let copia = null;
     try { copia = JSON.parse(localStorage.getItem(LS_DATA) || "null"); } catch(err){}
     if(copia && copia.rows && copia.rows.length){
-      state.ypfSaltos = copia.saltos || [];
+      state.ypfSaltos = (copia.saltos || []).filter(x => x.cargas !== undefined); // descarta copias con el cálculo anterior
       preparar(copia.rows);
       const cuando = new Date(copia.t).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
       setConn("err", `Datos del ${cuando}`);
