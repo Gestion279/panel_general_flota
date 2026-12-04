@@ -9,3 +9,50 @@
   #pg-volver:focus-visible { outline: 3px solid #D41F2C; outline-offset: 3px; }
   @media print { #pg-volver { display: none; } }
 </style>
+<script>
+  /* Hace lugar al botón: si tapa el título, el logo o los botones del encabezado de la app,
+     corre el encabezado hacia la derecha lo justo. Funciona con el encabezado de cada app sin tocarlas. */
+  (function () {
+    var boton = document.getElementById("pg-volver");
+    if (!boton) return;
+    var ajustado = [];
+    function ajustar() {
+      ajustado.forEach(function (el) { el.style.paddingLeft = ""; });
+      ajustado = [];
+      var b = boton.getBoundingClientRect();
+      if (!b.width) return;
+      var limite = b.right + 12;                    // donde puede empezar el contenido
+      var arriba = b.top - 2, abajo = b.bottom + 2;
+      // Encabezado que queda debajo del botón
+      var bajo = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      var enc = null;
+      for (var i = 0; i < bajo.length && !enc; i++) {
+        var e = bajo[i];
+        if (e === boton || boton.contains(e) || e === document.body || e === document.documentElement) continue;
+        enc = e.closest("header, .topbar, [class*='header'], [class*='top']") || null;
+      }
+      if (!enc) return;
+      // Lo que del encabezado se superpone con el botón
+      var minimo = Infinity;
+      enc.querySelectorAll("*").forEach(function (el) {
+        if (el.children.length && !/^(IMG|SVG|BUTTON|A|INPUT|SELECT)$/i.test(el.tagName) && !Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })) return;
+        var r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        if (r.bottom < arriba || r.top > abajo || r.left >= limite) return;
+        var cs = getComputedStyle(el);
+        if (cs.visibility === "hidden" || cs.position === "fixed") return;
+        minimo = Math.min(minimo, r.left);
+      });
+      if (minimo === Infinity) return;
+      var actual = parseFloat(getComputedStyle(enc).paddingLeft) || 0;
+      enc.style.paddingLeft = (actual + (limite - minimo)) + "px";
+      ajustado.push(enc);
+    }
+    var t;
+    function programar() { clearTimeout(t); t = setTimeout(ajustar, 60); }
+    ajustar();
+    window.addEventListener("load", ajustar);
+    window.addEventListener("resize", programar);
+    setTimeout(ajustar, 600); setTimeout(ajustar, 1800);
+  })();
+</script>
