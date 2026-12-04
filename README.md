@@ -1,6 +1,6 @@
 # Panel General — Gestión de flota
 
-Un solo sitio con la portada del panel y las seis aplicaciones de flota, cada una en su carpeta:
+Un solo sitio con la portada del panel y las siete aplicaciones de flota, cada una en su carpeta:
 
 | Aplicación | Dirección | Carpeta |
 |---|---|---|
@@ -10,6 +10,7 @@ Un solo sitio con la portada del panel y las seis aplicaciones de flota, cada un
 | GPS y litros YPF | `/gps-consumos/` | `apps/gps-consumos` |
 | Neumáticos | `/neumaticos/` | `apps/neumaticos` |
 | Indicadores GV | `/indicadores-gv/` | `apps/indicadores-gv` |
+| Simulador de costo por km | `/simulador-costo-km/` | `apps/simulador-costo-km` |
 
 No hay login en ninguna app (Pólizas entra con un usuario fijo; ver `apps/polizas/README.md`, sección **Ingreso**). Todas las apps siguen usando el mismo proyecto de Supabase que ya tenían.
 

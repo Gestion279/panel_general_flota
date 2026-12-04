@@ -3,13 +3,14 @@
    la red y, si no hay conexión, muestra la última copia guardada.
    No toca nada de las aplicaciones: cada una tiene su propia carpeta y
    su propio service worker. Al publicar cambios en la portada, subí VERSION. */
-const VERSION = "panel-general-v3";
-const APPS = ["/gps-consumos/", "/viajes-paradas/", "/neumaticos/", "/polizas/", "/auditoria-km/", "/indicadores-gv/"];
+const VERSION = "panel-general-v4";
+const APPS = ["/gps-consumos/", "/viajes-paradas/", "/neumaticos/", "/polizas/", "/auditoria-km/", "/indicadores-gv/", "/simulador-costo-km/"];
 const SHELL = [
   "/", "/index.html", "/manifest.webmanifest", "/icons/emblema.svg",
   "/icons/icon-192.png", "/icons/icon-512.png", "/icons/favicon.ico",
   "/icons/apps/auditoria-km.png", "/icons/apps/polizas.png", "/icons/apps/viajes-paradas.png",
-  "/icons/apps/gps-consumos.png", "/icons/apps/neumaticos.png", "/icons/apps/indicadores-gv.png"
+  "/icons/apps/gps-consumos.png", "/icons/apps/neumaticos.png", "/icons/apps/indicadores-gv.png",
+  "/icons/apps/simulador-costo-km.png"
 ];
 
 self.addEventListener("install", (e) => {
