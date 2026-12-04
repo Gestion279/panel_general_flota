@@ -11,7 +11,7 @@ import { basename, join } from "node:path";
 import { execSync } from "node:child_process";
 
 const DIST = "dist";
-const ESTATICAS = ["gps-consumos", "viajes-paradas", "neumaticos", "auditoria-km", "indicadores-gv"];
+const ESTATICAS = ["gps-consumos", "viajes-paradas", "neumaticos", "auditoria-km", "indicadores-gv", "simulador-costo-km"];
 const CON_BUILD = ["polizas"];
 const NO_PUBLICAR = new Set(["README.md", "supabase", ".gitignore", ".env.example", ".env.local", "node_modules", "vercel.json"]);
 
